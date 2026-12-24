@@ -36,6 +36,7 @@ component {
 	 * @deployServer If true, we will deploy and start the BoxLang server via CommandBox
 	 * @verbose Output much more verbose information about the installation process
 	 * @contentboxVersion The ContentBox installer version to install: 7, 7.2.0 or a snapshot
+	 * @showBanner Show the ContentBox banner, the wizard turns it off because it shows its own
 	 **/
 	function run(
 		required name,
@@ -50,8 +51,13 @@ component {
 		boolean production   = false,
 		boolean deployServer = true,
 		boolean verbose      = false,
-		contentboxVersion    = static.contentboxVersion
+		contentboxVersion    = static.contentboxVersion,
+		boolean showBanner   = true
 	){
+		if ( arguments.showBanner ) {
+			banner().render( print, "Installer" );
+		}
+
 		var installDir = getCWD();
 
 		// Verify BoxLang version
@@ -274,6 +280,13 @@ component {
 	 */
 	private function envBuilder(){
 		return getInstance( "EnvironmentBuilder@contentbox-cli" );
+	}
+
+	/**
+	 * The banner model: ContentBox ASCII logo with gradient themes.
+	 */
+	private function banner(){
+		return getInstance( "Banner@contentbox-cli" );
 	}
 
 }

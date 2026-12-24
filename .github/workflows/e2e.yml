@@ -1,0 +1,104 @@
+name: End to End Install
+
+# Real installs on real databases. Slow and dependent on ForgeBox, so it does not run on pull requests.
+on:
+  push:
+    branches:
+      - development
+  schedule:
+    # Daily
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      contentboxVersion:
+        description: "ContentBox installer version to install"
+        required: false
+        default: "7.2.0-snapshot"
+
+jobs:
+  e2e:
+    name: ${{ matrix.database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Throwaway password for the service container, different on every run
+      DB_PASSWORD: ${{ format('Cb{0}x!', github.run_id) }}
+    # PostgreSQL does not boot yet (CONTENTBOX-1570). Remove this once it does.
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: SQLite
+            experimental: false
+            args: ""
+          - database: MySQL8
+            experimental: false
+            args: "databaseUsername=root"
+          - database: MicrosoftSQL
+            experimental: false
+            args: "databaseUsername=sa"
+          - database: PostgreSQL
+            experimental: true
+            args: "databaseUsername=postgres"
+
+    services:
+      mysql:
+        image: ${{ matrix.database == 'MySQL8' && 'mysql:8.0' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ env.DB_PASSWORD }}
+          MYSQL_DATABASE: contentbox
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=10s --health-timeout=5s --health-retries=10
+      postgres:
+        image: ${{ matrix.database == 'PostgreSQL' && 'postgres:16' || '' }}
+        env:
+          POSTGRES_PASSWORD: ${{ env.DB_PASSWORD }}
+          POSTGRES_DB: contentbox
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres" --health-interval=10s --health-timeout=5s --health-retries=10
+      mssql:
+        image: ${{ matrix.database == 'MicrosoftSQL' && 'mcr.microsoft.com/mssql/server:2022-latest' || '' }}
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ env.DB_PASSWORD }}
+        ports:
+          - 1433:1433
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Setup BoxLang with bx-cli
+        uses: ortus-boxlang/setup-boxlang@1.8.0
+        with:
+          with-commandbox: true
+          version: latest
+
+      - name: Create the SQL Server database
+        if: matrix.database == 'MicrosoftSQL'
+        run: |
+          ID=$(docker ps --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format '{{.ID}}')
+          for i in $(seq 1 30); do
+            docker exec "$ID" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$DB_PASSWORD" -Q "CREATE DATABASE contentbox" && break
+            sleep 5
+          done
+
+      - name: Install, migrate and boot
+        env:
+          E2E_CONTENTBOX_VERSION: ${{ inputs.contentboxVersion || '7.2.0-snapshot' }}
+        run: |
+          ARGS="${{ matrix.args }}"
+          if [ "${{ matrix.database }}" != "SQLite" ]; then ARGS="$ARGS databasePassword=$DB_PASSWORD"; fi
+          tests/e2e/e2e.sh ${{ matrix.database }} $ARGS
+
+      - name: Logs
+        if: failure()
+        run: |
+          for f in $(find "${RUNNER_TEMP}" /tmp -maxdepth 2 -name 'install.log' -o -maxdepth 2 -name 'migrate.log' -o -maxdepth 2 -name 'server.log' 2>/dev/null); do
+            echo "----- $f"; tail -80 "$f"
+          done

@@ -18,6 +18,8 @@ component extends="install" {
 	 * Install a ContentBox instance on the current working directory
 	 **/
 	function run(){
+		banner().render( print, "Install Wizard" );
+
 		var args = {};
 
 		args.name = ask( "What is the name of the site you want to create? " );
@@ -152,6 +154,7 @@ component extends="install" {
 			}, [] )
 		);
 		if ( confirm( "Do you wish to continue? [y/n]" ) ) {
+			args.showBanner = false;
 			return super.run( argumentCollection = args );
 		} else {
 			print.redLine( "No problem, see ya laterz!" );
