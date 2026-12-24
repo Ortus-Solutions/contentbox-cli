@@ -91,7 +91,7 @@ component extends="install" {
 			args.databaseName = "contentbox";
 		}
 
-		var serverEngine = envBuilder().getEngineID( args.keyExists( "boxlangVersion" ) ? args.boxlangVersion : "1" );
+		var serverEngine  = envBuilder().getEngineID( args.keyExists( "boxlangVersion" ) ? args.boxlangVersion : "1" );
 		args.deployServer = multiSelect()
 			.setQuestion(
 				"Do you want us to deploy and start a BoxLang server (#serverEngine#) on CommandBox for you? "
@@ -102,7 +102,7 @@ component extends="install" {
 					value    : true,
 					selected : true
 				},
-				{ display  : "False", value  : false }
+				{ display : "False", value : false }
 			] )
 			.ask();
 
@@ -121,9 +121,7 @@ component extends="install" {
 			] )
 			.ask();
 
-		args.contentboxVersion = ask(
-			"Enter the ContentBox version to use or leave empty to use the default? "
-		)
+		args.contentboxVersion = ask( "Enter the ContentBox version to use or leave empty to use the default? " )
 		if ( !args.contentboxVersion.len() ) {
 			args.delete( "contentboxVersion" );
 		}

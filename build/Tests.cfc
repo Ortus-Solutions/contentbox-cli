@@ -19,7 +19,12 @@ component {
 		variables.fileSystemUtil.createMapping( "/testbox", root & "/testbox" );
 		variables.fileSystemUtil.createMapping( "/contentbox-cli", root );
 
-		var testbox = new testbox.system.TestBox( directory = { mapping : "contentbox-cli.tests.specs", recurse : true } );
+		var testbox = new testbox.system.TestBox(
+			directory = {
+				mapping : "contentbox-cli.tests.specs",
+				recurse : true
+			}
+		);
 		print.line( testbox.run( reporter = "text" ) ).toConsole();
 
 		var result = testbox.getResult();
