@@ -1,7 +1,7 @@
 component excludeFromHelp=true {
 
 	function run(){
-		print.line();
+		getInstance( "Banner@contentbox-cli" ).render( print, "CLI" );
 		print.yellow( "The " );
 		print.boldYellow( "ContentBox CLI" );
 		print.yellowLine(
