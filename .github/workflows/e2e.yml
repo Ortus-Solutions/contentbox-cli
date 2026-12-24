@@ -20,6 +20,9 @@ jobs:
     name: ${{ matrix.database }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Throwaway password for the service container, different on every run
+      DB_PASSWORD: ${{ format('Cb{0}x!', github.run_id) }}
     # PostgreSQL does not boot yet (CONTENTBOX-1570). Remove this once it does.
     continue-on-error: ${{ matrix.experimental }}
     strategy:
@@ -31,28 +34,28 @@ jobs:
             args: ""
           - database: MySQL8
             experimental: false
-            args: "databaseUsername=root databasePassword=contentbox"
+            args: "databaseUsername=root"
           - database: MicrosoftSQL
             experimental: false
-            args: "databaseUsername=sa databasePassword=Contentbox!2022"
+            args: "databaseUsername=sa"
           - database: PostgreSQL
             experimental: true
-            args: "databaseUsername=postgres databasePassword=contentbox"
+            args: "databaseUsername=postgres"
 
     services:
       mysql:
         image: ${{ matrix.database == 'MySQL8' && 'mysql:8.0' || '' }}
         env:
-          MYSQL_ROOT_PASSWORD: contentbox
+          MYSQL_ROOT_PASSWORD: ${{ env.DB_PASSWORD }}
           MYSQL_DATABASE: contentbox
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -pcontentbox" --health-interval=10s --health-timeout=5s --health-retries=10
+          --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=10s --health-timeout=5s --health-retries=10
       postgres:
         image: ${{ matrix.database == 'PostgreSQL' && 'postgres:16' || '' }}
         env:
-          POSTGRES_PASSWORD: contentbox
+          POSTGRES_PASSWORD: ${{ env.DB_PASSWORD }}
           POSTGRES_DB: contentbox
         ports:
           - 5432:5432
@@ -62,7 +65,7 @@ jobs:
         image: ${{ matrix.database == 'MicrosoftSQL' && 'mcr.microsoft.com/mssql/server:2022-latest' || '' }}
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: Contentbox!2022
+          MSSQL_SA_PASSWORD: ${{ env.DB_PASSWORD }}
         ports:
           - 1433:1433
 
@@ -80,14 +83,17 @@ jobs:
         run: |
           ID=$(docker ps --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format '{{.ID}}')
           for i in $(seq 1 30); do
-            docker exec "$ID" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Contentbox!2022' -Q "CREATE DATABASE contentbox" && break
+            docker exec "$ID" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$DB_PASSWORD" -Q "CREATE DATABASE contentbox" && break
             sleep 5
           done
 
       - name: Install, migrate and boot
         env:
           E2E_CONTENTBOX_VERSION: ${{ inputs.contentboxVersion || '7.2.0-snapshot' }}
-        run: tests/e2e/e2e.sh ${{ matrix.database }} ${{ matrix.args }}
+        run: |
+          ARGS="${{ matrix.args }}"
+          if [ "${{ matrix.database }}" != "SQLite" ]; then ARGS="$ARGS databasePassword=$DB_PASSWORD"; fi
+          tests/e2e/e2e.sh ${{ matrix.database }} $ARGS
 
       - name: Logs
         if: failure()
