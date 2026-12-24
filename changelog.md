@@ -19,8 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `contentbox create module` read its templates from `/coldbox-commands`, which does not exist here, so it always failed. It now uses the templates shipped in this CLI and creates the module in `modules_app/contentbox-custom/_modules`, where ContentBox loads custom modules from (it was `modules/contentbox/modules_user`)
-- The `create` commands stop with an error when the name is not a safe folder name or the target already exists
+- `contentbox install` moves ContentBox from `lib/modules/contentbox` to `modules/contentbox` when the installer puts it in the wrong place (the 7.2.0-snapshot installers do, CONTENTBOX-1583), and fixes the install path in the site's `box.json`. New `InstallLayout` model with 7 unit specs
 - CI runs the unit specs on bx-cli (`ortus-boxlang/setup-boxlang` with `with-commandbox`) and uses current action versions
 - The release workflow runs on `ortus-boxlang/setup-boxlang` with bx-cli, and both release and snapshot use `actions/checkout@v6`
 
