@@ -24,12 +24,20 @@ step() { echo; echo "=== $* ==="; }
 fail() { echo "::error::$*"; exit 1; }
 
 step "Load the CLI under test into bx-cli"
-# --system installs into the CommandBox home, not into the current folder
-box install commandbox-migrations commandbox-boxlang --system >/dev/null 2>&1 || true
+# The first bx-cli run installs its default modules (commandbox-migrations, commandbox-boxlang and the
+# published contentbox-cli). Do it now, then put the checkout in place of the published contentbox-cli.
+box version >/dev/null 2>&1 || true
 mkdir -p "$MODULES"
 rm -rf "$MODULES/contentbox-cli"
 cp -r "$ROOT" "$MODULES/contentbox-cli"
 rm -rf "$MODULES/contentbox-cli/.git"
+
+# bx-cli caches command metadata on its first run, when it auto-installs the published contentbox-cli
+# (1.x, with a required databaseUsername). Drop the cached entries so the commands under test are read again.
+MDCACHE="${BOXLANG_HOME:-$HOME/.boxlang}/modules/bx-cli/src/system/mdCache"
+if [ -d "$MDCACHE" ]; then
+	grep -rl "contentbox" "$MDCACHE" 2>/dev/null | xargs -r rm -f
+fi
 
 step "contentbox install ($DB, ContentBox $VERSION)"
 mkdir -p "$SITE"
@@ -51,6 +59,9 @@ if [ -d lib/modules/contentbox ] && [ ! -d modules/contentbox ]; then
 	mv lib/modules/contentbox modules/contentbox
 fi
 [ -d modules/contentbox/migrations ] || fail "modules/contentbox/migrations is missing"
+if ! grep -q "sqltype" modules/contentbox/migrations/init/seed_permissions.cfc 2>/dev/null; then
+	echo "::warning::The installed ContentBox predates the BoxLang date binding fix (ContentBox #721). If the snapshot was just published, the download CDN may still serve the old zip."
+fi
 
 step "Migrations"
 box migrate install manager=contentbox >migrate.log 2>&1 || { cat migrate.log; fail "migrate install failed"; }
