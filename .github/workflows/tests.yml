@@ -20,6 +20,7 @@ jobs:
         uses: ortus-boxlang/setup-boxlang@1.8.0
         with:
           with-commandbox: true
+          version: latest
 
       - name: Install Test Harness Dependencies
         run: box install
