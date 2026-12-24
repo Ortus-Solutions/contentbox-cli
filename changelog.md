@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0]
+
+### Changed
+
+- **BREAKING** ContentBox CLI now supports BoxLang only, with the `bx-orm` 2 module (Hibernate 7). The deployed server is always BoxLang
+- **BREAKING** `contentbox install` and `install-wizard`: the `cfmlEngine` argument is replaced by `boxlangVersion` (`1`, `1.20.1`, `be`)
+- **BREAKING** `contentbox install` default `contentboxVersion` is now `7`
+- The deploy server installs the BoxLang modules ContentBox needs (`bx-orm`, `bx-compat-cfml`, `bx-mail`, `bx-pdf`, `bx-esapi`) plus the JDBC module of your database (`bx-mysql`, `bx-postgresql` or `bx-mssql`)
+- The `.env` is generated with current Hibernate 7 dialects and a `DB_SCHEMA` entry
+- `build/Tests.cfc` now runs real TestBox specs
+
+### Removed
+
+- **BREAKING** Lucee and Adobe ColdFusion support, including the Lucee extension and Adobe `cfpm` server setup and the Lucee 5 MySQL 8 workaround
+- **BREAKING** `cfmlPassword` argument and the `CFCONFIG_ADMINPASSWORD` env entry, BoxLang has no engine administrator
+- **BREAKING** HyperSonicSQL and MySQL 5 databases
+- The `-Dcom.sun.net.ssl.enableECC=false` JVM argument on the deployed server, it breaks TLS to SQL Server 2022
+
+### Added
+
+- `SQLite` database (`bx-sqlite`, file based). `databaseUsername` and `databasePassword` are only required for server databases and `databaseName` defaults to `data/contentbox.sqlite`
+- `Oracle` profile for BoxLang (`bx-oracle`, Hibernate 7 `OracleDialect`), not tested
+- `models/EnvironmentBuilder` with unit tests for database profiles, `.env` generation and BoxLang module selection
+
 ## [1.10.0] - 2026-09-11
 
 ### Added

@@ -20,26 +20,25 @@ box install contentbox-cli
 
 ## Usage
 
-You can use the CLI for many thing like installing ContentBox, creating widgets, themes, and much more.  More importantly, the CLI is the official way to install ContentBox from version 5 forwards.  It is a gargantuan task to be able to maintain more than 4 CFML engines against 4 major databases.  That's why this CLI was built, to make things easier for installing and working with ContentBox across the board.
+You can use the CLI for many thing like installing ContentBox, creating widgets, themes, and much more.  More importantly, the CLI is the official way to install ContentBox from version 5 forwards.  ContentBox runs on [BoxLang](https://boxlang.io) only, and this CLI sets up everything for you: the BoxLang server, its modules, your database connection and the ContentBox migrations.
 
 ### Installing ContentBox
 
-We have created the `install` and the `install-wizard` commands so you can easily install ContentBox on any OS, using any supported CFML engine and supported database.  Here are the supported engines and databases:
+We have created the `install` and the `install-wizard` commands so you can easily install ContentBox on any OS, on BoxLang with any supported database.  Here is what we support:
 
-#### Suported CFML Engines
+#### Supported Runtime
 
-- Lucee 5+
-- Adobe 2018
-- Adobe 2021
+- BoxLang 1.x (with the `bx-orm` 2 module, which is installed for you)
+
+> **Upgrading from 1.x?** Version 2 removed Lucee and Adobe ColdFusion, the `cfmlEngine` and `cfmlPassword` arguments, and the HyperSonicSQL and MySQL 5 databases. Oracle is still supported and SQLite is new. See the [changelog](changelog.md).
 
 #### Supported Databases
 
-- Hypersonic SQL
-- MySQL 5.7
 - MySQL 8+
 - PostgreSQL 13+
-- Microsoft SQL Server 2012+
-- Oracle 11+ (Beta)
+- Microsoft SQL Server 2019+
+- Oracle (the profile is included but not tested in 2.0.0)
+- SQLite (file based, no host or credentials)
 
 #### Pre-Requisites
 
@@ -72,8 +71,7 @@ contentbox install-wizard
 The `install` command has several arguments you can use in order to install ContentBox. Please note the arguments with the `required` prefix.
 
 - `required name` - The name of the site
-- `cfmlEngine = "lucee@5"` - The CFML engine to use
-- `cfmlPassword = "contentbox"` - The password to seed the CFML Admin with
+- `boxlangVersion = "1"` - The BoxLang version to deploy on CommandBox: `1`, `1.20.1` or `be`
 - `coldboxPassword = "contentbox"` - The password to seed the ColdBox application with
 - `required databaseType` - The database type you are installing against
 - `databaseHost = "localhost"` - The host location for your database
@@ -82,24 +80,17 @@ The `install` command has several arguments you can use in order to install Cont
 - `required databasePassword` - The database connection password
 - `databaseName = "contentbox"` - The name of the database
 - `boolean production = false` - Is this a development site or a production site
-- `boolean deployServer = true` - If true, we will deploy the CFML Engine on CommandBox in the directory you chose for installation. Else, we just prepare everything for you to run the folder within your CFML installation.
+- `boolean deployServer = true` - If true, we will deploy a BoxLang server on CommandBox in the directory you chose for installation. Else, we just prepare everything for you to run the folder on your own BoxLang runtime.
 - `boolean verbose = false` - Verbose logging to the cli
-
-The available CFML Engines are:
-
-- `lucee@5`
-- `adobe@2016`
-- `adobe@2018`
-- `adobe@2021`
+- `contentboxVersion = "7"` - The ContentBox installer version to install
 
 The available RDBMS are:
 
-- `HyperSonicSQL`
-- `MySQL5`
 - `MySQL8`
 - `MicrosoftSQL`
 - `PostgreSQL`
 - `Oracle`
+- `SQLite`
 
 Once you run the command, this command will do the following procedures:
 
@@ -108,9 +99,9 @@ Once you run the command, this command will do the following procedures:
 - Install all ContentBox dependency modules
 - Create an `.env` in the root with the appropriate secrests and credentials to your database
 - Create a `box.json` in your root configured with all dependencies and migrations connection information to your database
-- Create a `server.json` in your root configured to your CFML engine of choice.
+- Create a `server.json` in your root configured for BoxLang, with the `bx-orm`, mail, pdf and JDBC driver modules for your database.
 - Connect and verify to your database and install the database migrations table
-- If you chose to deploy the server, we will configure, deploy and startup a CommandBox server with your chosen CFML engine.
+- If you chose to deploy the server, we will configure, deploy and startup a CommandBox server running BoxLang.
 
 That's it, enjoy ContentBox.
 
@@ -119,16 +110,19 @@ That's it, enjoy ContentBox.
 Here are some example commands for installation:
 
 ```bash
-# Install against MySQL 8 with Lucee
+# Install against MySQL 8
 contentbox install name="MySite" databaseType="MySQL8" databaseUsername="root" databasePassword="mysql"
 
-# Install against MySQL 8 with Adobe 2018
-contentbox install name="MySite" cfmlEngine="adobe@2018" databaseType="MySQL8" databaseUsername="root" databasePassword="mysql"
+# Install against MySQL 8 on a specific BoxLang version
+contentbox install name="MySite" boxlangVersion="1.20.1" databaseType="MySQL8" databaseUsername="root" databasePassword="mysql"
 
-# Install against Microsoft SQL Server with Adobe 2018
-contentbox install name="MySite" cfmlEngine="adobe@2018" databaseType="MicrosoftSQL" databaseUsername="sa" databasePassword="sqlserver"
+# Install against Microsoft SQL Server
+contentbox install name="MySite" databaseType="MicrosoftSQL" databaseUsername="sa" databasePassword="sqlserver"
 
-# Install against Lucee and PostgreSQL
+# Install against SQLite, databaseName is the path of the database file and defaults to data/contentbox.sqlite
+contentbox install name="MySite" databaseType="SQLite"
+
+# Install against PostgreSQL
 contentbox install name="MySite" databaseType="PostgreSQL" databaseUsername="myRole" databasePassword="myPassword"
 ```
 

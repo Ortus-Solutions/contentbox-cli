@@ -13,20 +13,22 @@ This repository is a CommandBox module that provides CLI commands for installing
 - `create/theme.cfc` - Reserved command; currently reports that it is not implemented.
 - `create/widget.cfc` - Reserved command; currently reports that it is not implemented.
 
-Commands use CommandBox's `print`, `ask`, `confirm`, `multiSelect`, `command`, and filesystem APIs directly. There is no shared `BaseCommand`, model layer, AI integration, ORM command set, REST command set, or Vite application generator in this repository.
+Commands use CommandBox's `print`, `ask`, `confirm`, `multiSelect`, `command`, and filesystem APIs directly. There is no shared `BaseCommand`, AI integration, ORM command set, REST command set, or Vite application generator in this repository.
+
+**Models**: `models/EnvironmentBuilder.cfc` holds the database profiles and builds the `.env` contents and BoxLang server settings. It has no CommandBox dependencies so it is unit tested.
 
 **Module configuration**: `ModuleConfig.cfc` maps the module as `contentbox-cli` and exposes `templatesPath` through the module settings injection point. Keep template paths compatible with the existing `/templates` directory.
 
 ## Installer Behavior
 
-`contentbox install` is intended for automation. It validates the selected CFML engine and database, installs `contentbox-installer`, optionally configures a `server.json`, writes the `.env` file, installs and runs ContentBox migrations, and optionally starts and opens the CommandBox server.
+`contentbox install` is intended for automation. ContentBox runs on BoxLang only. It validates the BoxLang version and database, installs `contentbox-installer`, optionally configures a BoxLang `server.json`, writes the `.env` file, installs and runs ContentBox migrations, and optionally starts and opens the CommandBox server.
 
-Supported values are defined in `commands/contentbox/install.cfc` and must be treated as the source of truth:
+Supported databases and their connection settings live in `models/EnvironmentBuilder.cfc` and must be treated as the source of truth:
 
-- Engines: `boxlang`, `lucee@5`, `lucee@6`, `adobe@2021`, `adobe@2023`, `adobe@2025`
-- Databases: `HyperSonicSQL`, `MySQL5`, `MySQL8`, `MicrosoftSQL`, `PostgreSQL`, `Oracle`
+- Databases: `MySQL8`, `PostgreSQL`, `MicrosoftSQL`, `Oracle`, `SQLite`
+- Runtime: BoxLang only, with the `bx-orm` 2 module and the `bx-mysql`, `bx-postgresql` or `bx-mssql` JDBC module. Do not add Lucee or Adobe ColdFusion code paths.
 
-Required installation arguments are `name`, `databaseType`, `databaseUsername`, and `databasePassword`. Optional settings include `cfmlEngine`, `cfmlPassword`, `coldboxPassword`, database host/port/name, `production`, `deployServer`, `verbose`, and `contentboxVersion`.
+Required installation arguments are `name`, `databaseType`, `databaseUsername`, and `databasePassword`. Optional settings include `boxlangVersion`, `coldboxPassword`, database host/port/name, `production`, `deployServer`, `verbose`, and `contentboxVersion`.
 
 The wizard should remain a thin interactive wrapper around `install`. Passwords must stay masked in prompts and confirmation output. Do not log database passwords or generated environment secrets.
 
@@ -61,11 +63,11 @@ Build and release scripts are defined in `box.json` and `build/Build.cfc`:
 - `box format` - Formats commands, build tasks, and `ModuleConfig.cfc`.
 - `box format:watch` - Watches those paths and formats changes.
 - `box format:check` - Checks formatting without changing files.
-- `box task run build/Tests.cfc` - Runs the configured test task.
+- `box task run build/Tests.cfc` - Runs the TestBox specs.
 - `box build:module` - Runs the build task, including tests, API docs, packaging, and checksums.
 - `box release` - Runs `build/release.boxr`.
 
-The current `build/Tests.cfc` is a smoke-test placeholder. Add focused tests when changing command behavior, especially installer validation, generated module files, and script/tag selection. Do not describe placeholder commands as implemented features.
+`build/Tests.cfc` runs the TestBox specs in `tests/specs` (`box install` first to get TestBox). Add focused specs when changing behavior, especially installer validation, the generated `.env` and generated module files. Do not describe placeholder commands as implemented features.
 
 ## Documentation
 

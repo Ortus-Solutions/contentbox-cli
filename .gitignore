@@ -5,3 +5,4 @@
 .tmp/**
 .artifacts/**
 changelog-latest.md
+/testbox/**
