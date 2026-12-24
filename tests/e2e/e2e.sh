@@ -59,8 +59,22 @@ if [ -d lib/modules/contentbox ] && [ ! -d modules/contentbox ]; then
 	mv lib/modules/contentbox modules/contentbox
 fi
 [ -d modules/contentbox/migrations ] || fail "modules/contentbox/migrations is missing"
+# A snapshot is republished at the same URL, and the download CDN can keep serving the previous zip for hours.
+# The BoxLang date binding fix (ContentBox #721) is in the new one, so when it is missing fetch the module zip
+# again with a cache buster. Remove this once the snapshot build invalidates the CDN (CONTENTBOX-1596).
 if ! grep -q "sqltype" modules/contentbox/migrations/init/seed_permissions.cfc 2>/dev/null; then
-	echo "::warning::The installed ContentBox predates the BoxLang date binding fix (ContentBox #721). If the snapshot was just published, the download CDN may still serve the old zip."
+	case "$VERSION" in
+		*-snapshot)
+			BASE="${VERSION%-snapshot}"
+			echo "::warning::The installed ContentBox predates the date binding fix, the download CDN probably serves a stale zip. Downloading $BASE again with a cache buster."
+			FRESH="$(mktemp -d)"
+			curl -fsSL -o "$FRESH/contentbox.zip" "https://downloads.ortussolutions.com/ortussolutions/contentbox/$BASE/contentbox-$BASE.zip?cachebust=$(date +%s)" || fail "cannot download the ContentBox $BASE zip"
+			# Unzip over the folder, it also holds the module dependencies (cborm, cbsecurity...) that install fetched
+			unzip -q -o "$FRESH/contentbox.zip" -d modules/contentbox || fail "cannot unzip the ContentBox $BASE zip"
+			;;
+	esac
+	grep -q "sqltype" modules/contentbox/migrations/init/seed_permissions.cfc 2>/dev/null \
+		|| fail "ContentBox $VERSION still predates the date binding fix (ContentBox #721)"
 fi
 
 step "Migrations"
@@ -73,6 +87,10 @@ fi
 
 step "Boot and check /cbInstaller"
 box server restart port="$PORT" openbrowser=false >server.log 2>&1 || { tail -40 server.log; fail "server did not start"; }
+# bx-cli does not always honour port=, so read the port the server really bound to
+BOUND="$(grep -o 'Binding HTTP on [0-9.]*:[0-9]*' server.log | tail -1 | sed 's/.*://')"
+[ -n "$BOUND" ] && PORT="$BOUND"
+echo "Server port: $PORT"
 CODE=000
 for _ in $(seq 1 30); do
 	CODE=$(curl -s -o page.html -w '%{http_code}' -L "http://127.0.0.1:$PORT/cbInstaller" || true)
