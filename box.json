@@ -1,6 +1,6 @@
 {
     "name":"ContentBox CLI",
-    "version":"1.11.0",
+    "version":"2.0.0",
     "location":"https://downloads.ortussolutions.com/ortussolutions/commandbox-modules/contentbox-cli/@build.version@/contentbox-cli-@build.version@.zip",
     "slug":"contentbox-cli",
     "author":"Ortus Solutions, Corp",
@@ -24,13 +24,16 @@
         "Brad Wood (brad@bradwood.com)"
     ],
     "devDependencies":{
-        "commandbox-docbox":"*"
+        "commandbox-docbox":"*",
+        "testbox":"^7.3.0"
     },
     "dependencies":{
         "commandbox-boxlang":"*",
         "commandbox-migrations":"*"
     },
-    "installPaths":{},
+    "installPaths":{
+        "testbox":"testbox/"
+    },
     "scripts":{
         "release":"recipe build/release.boxr",
         "format":"cfformat run commands,build,ModuleConfig.cfc --overwrite",

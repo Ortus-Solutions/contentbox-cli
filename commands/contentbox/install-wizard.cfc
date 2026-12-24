@@ -3,8 +3,8 @@
  *
  * This will ask you step by step all the necesssary information to install ContentBox.
  *
- * The supported CFML Engines are "lucee@5", "adobe@2016", "adobe@2018", "adobe@2021"
- * The supported Databases are: "HyperSonicSQL (Lucee Only)", "MySQL5", "MySQL8", "MicrosoftSQL", "PostgreSQL", "Oracle"
+ * ContentBox runs on BoxLang only.
+ * The supported Databases are: "MySQL8", "PostgreSQL", "MicrosoftSQL"
  *
  * .
  * {code:bash}
@@ -25,39 +25,13 @@ component extends="install" {
 			error( "Please enter a valid site name" )
 		}
 
-		args.cfmlEngine = multiSelect()
-			.setQuestion( "What CFML engine will the site run on? " )
-			.setOptions( [
-				{
-					display  : "Lucee 5",
-					value    : "lucee@5",
-					selected : true
-				},
-				{
-					display : "Lucee 6",
-					value   : "lucee@6"
-				},
-				{
-					display : "Adobe 2018",
-					value   : "adobe@2018"
-				},
-				{
-					display : "Adobe 2021",
-					value   : "adobe@2021"
-				},
-				{
-					display : "Adobe 2023",
-					value   : "adobe@2023"
-				}
-			] )
-			.ask();
-
-		args.cfmlPassword = ask(
-			message = "Enter the password for the CFML Engine administrator (Leave empty to use 'contentbox', only if deployed on CommandBox)? ",
-			mask    = "*"
+		args.boxlangVersion = ask(
+			"Enter the BoxLang version to deploy: 1, 1.20.1 or be (Leave empty to use the default)? "
 		);
-		if ( !args.cfmlPassword.len() ) {
-			args.cfmlPassword = "contentbox";
+		if ( !args.boxlangVersion.len() ) {
+			args.delete( "boxlangVersion" );
+		} else if ( !envBuilder().isValidBoxLangVersion( args.boxlangVersion ) ) {
+			error( "Please enter a valid BoxLang version like 1, 1.20.1 or be" );
 		}
 
 		args.coldboxPassword = ask(
@@ -72,29 +46,17 @@ component extends="install" {
 			.setQuestion( "What Database will you be using? " )
 			.setOptions( [
 				{
-					display : "HypersonicSQL",
-					value   : "HypersonicSQL"
-				},
-				{
-					display : "MySQL 5.7",
-					value   : "MySQL5"
-				},
-				{
 					display  : "MySQL 8+",
 					value    : "MySQL8",
 					selected : true
-				},
-				{
-					display : "Microsoft SQL Server",
-					value   : "MicrosoftSQL"
 				},
 				{
 					display : "PostgreSQL",
 					value   : "PostgreSQL"
 				},
 				{
-					display : "Oracle",
-					value   : "Oracle"
+					display : "Microsoft SQL Server",
+					value   : "MicrosoftSQL"
 				}
 			] )
 			.ask();
@@ -129,9 +91,10 @@ component extends="install" {
 			args.databaseName = "contentbox";
 		}
 
+		var serverEngine = envBuilder().getEngineID( args.keyExists( "boxlangVersion" ) ? args.boxlangVersion : "1" );
 		args.deployServer = multiSelect()
 			.setQuestion(
-				"Do you want us to deploy and start a CFML Engine (#args.cfmlEngine#) on CommandBox for you? "
+				"Do you want us to deploy and start a BoxLang server (#serverEngine#) on CommandBox for you? "
 			)
 			.setOptions( [
 				{
@@ -159,7 +122,7 @@ component extends="install" {
 			.ask();
 
 		args.contentboxVersion = ask(
-			"Enter the ContentBox version to use or leave empty to use the latest stable version (be = snapshot)? "
+			"Enter the ContentBox version to use or leave empty to use the default? "
 		)
 		if ( !args.contentboxVersion.len() ) {
 			args.delete( "contentboxVersion" );

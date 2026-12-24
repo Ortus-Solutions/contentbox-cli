@@ -59,14 +59,11 @@ If you discover a security vulnerability, please send an email to the Ortus secu
 2. Make sure you have CommandBox installed: https://www.ortussolutions.com/products/commandbox#download
 3. Start a CommandBox shell in the root of the project: `box`
 4. Install the development dependencies: `run-script install:dependencies`
-5. Hack away! Create tests under `/test-harness/specs` or wherever they are set in the project and run the tests!
+5. Hack away! Create tests under `/tests/specs` and run them with `box task run build/Tests.cfc`
 
 ## Language Compatibility
 
-Please make sure your code runs on the following CFML Engines:
-
-- Lucee 5+
-- Adobe ColdFusion 2018+
+This module runs on CommandBox with BoxLang. Please make sure your code runs on BoxLang 1.x. Lucee and Adobe ColdFusion are not supported.
 
 ## Coding Styles & Formatting
 
