@@ -306,7 +306,8 @@ component {
 		required projectName,
 		version = "1.0.0"
 	){
-		if ( structKeyExists( variables, "exportsDir" ) && directoryExists( variables.exportsDir ) ) {
+		// directoryExists( "" ) is true on BoxLang, so an empty value must not count as an existing directory
+		if ( len( variables.exportsDir ?: "" ) && directoryExists( variables.exportsDir ) ) {
 			return;
 		}
 		// Prepare exports directory
