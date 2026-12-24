@@ -102,6 +102,15 @@ component {
 			)
 			.run();
 
+		// The 7.2.0-snapshot installers put ContentBox in lib/modules/contentbox (CONTENTBOX-1583)
+		if ( layout().normalize( installDir ) ) {
+			variables.print
+				.yellowLine(
+					"The installer put ContentBox in lib/modules/contentbox, moved it to modules/contentbox (CONTENTBOX-1583)."
+				)
+				.toConsole();
+		}
+
 		// Seed the BoxLang server to deploy
 		if ( arguments.deployServer ) {
 			createDeployServer(
@@ -280,6 +289,13 @@ component {
 	 */
 	private function envBuilder(){
 		return getInstance( "EnvironmentBuilder@contentbox-cli" );
+	}
+
+	/**
+	 * The install layout model: moves ContentBox to modules/contentbox when the installer put it elsewhere.
+	 */
+	private function layout(){
+		return getInstance( "InstallLayout@contentbox-cli" );
 	}
 
 	/**
