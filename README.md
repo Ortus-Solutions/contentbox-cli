@@ -30,13 +30,15 @@ We have created the `install` and the `install-wizard` commands so you can easil
 
 - BoxLang 1.x (with the `bx-orm` 2 module, which is installed for you)
 
-> **Upgrading from 1.x?** Version 2 removed Lucee and Adobe ColdFusion, the `cfmlEngine` and `cfmlPassword` arguments, and the HyperSonicSQL, MySQL 5 and Oracle databases. See the [changelog](changelog.md).
+> **Upgrading from 1.x?** Version 2 removed Lucee and Adobe ColdFusion, the `cfmlEngine` and `cfmlPassword` arguments, and the HyperSonicSQL and MySQL 5 databases. Oracle is still supported and SQLite is new. See the [changelog](changelog.md).
 
 #### Supported Databases
 
 - MySQL 8+
 - PostgreSQL 13+
 - Microsoft SQL Server 2019+
+- Oracle (the profile is included but not tested in 2.0.0)
+- SQLite (file based, no host or credentials)
 
 #### Pre-Requisites
 
@@ -87,6 +89,8 @@ The available RDBMS are:
 - `MySQL8`
 - `MicrosoftSQL`
 - `PostgreSQL`
+- `Oracle`
+- `SQLite`
 
 Once you run the command, this command will do the following procedures:
 
@@ -114,6 +118,9 @@ contentbox install name="MySite" boxlangVersion="1.20.1" databaseType="MySQL8" d
 
 # Install against Microsoft SQL Server
 contentbox install name="MySite" databaseType="MicrosoftSQL" databaseUsername="sa" databasePassword="sqlserver"
+
+# Install against SQLite, databaseName is the path of the database file and defaults to data/contentbox.sqlite
+contentbox install name="MySite" databaseType="SQLite"
 
 # Install against PostgreSQL
 contentbox install name="MySite" databaseType="PostgreSQL" databaseUsername="myRole" databasePassword="myPassword"

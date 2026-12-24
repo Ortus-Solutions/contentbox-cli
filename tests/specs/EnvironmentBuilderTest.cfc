@@ -7,19 +7,44 @@ component extends="testbox.system.BaseSpec" {
 
 	function run(){
 		describe( "EnvironmentBuilder", function(){
-			it( "supports MySQL8, PostgreSQL and MicrosoftSQL only", function(){
-				expect( builder.getDatabases().sort( "text" ) ).toBe( [ "MicrosoftSQL", "MySQL8", "PostgreSQL" ] );
+			it( "supports MySQL8, PostgreSQL, MicrosoftSQL, Oracle and SQLite only", function(){
+				expect( builder.getDatabases().sort( "text" ) ).toBe( [
+					"MicrosoftSQL",
+					"MySQL8",
+					"Oracle",
+					"PostgreSQL",
+					"SQLite"
+				] );
 				expect( builder.isValidDatabase( "mysql8" ) ).toBeTrue();
-				expect( builder.isValidDatabase( "Oracle" ) ).toBeFalse();
+				expect( builder.isValidDatabase( "oracle" ) ).toBeTrue();
+				expect( builder.isValidDatabase( "sqlite" ) ).toBeTrue();
 				expect( builder.isValidDatabase( "HyperSonicSQL" ) ).toBeFalse();
 				expect( builder.isValidDatabase( "MySQL5" ) ).toBeFalse();
 			} );
 
 			it( "validates BoxLang versions", function(){
-				for ( var v in [ "1", "1.20", "1.20.1", "be", "boxlang@1", "1.21.0-snapshot" ] ) {
+				for (
+					var v in [
+						"1",
+						"1.20",
+						"1.20.1",
+						"be",
+						"boxlang@1",
+						"1.21.0-snapshot"
+					]
+				) {
 					expect( builder.isValidBoxLangVersion( v ) ).toBeTrue( v );
 				}
-				for ( var v in [ "", "lucee@5", "adobe@2023", "boxlang@", "1.x", "latest" ] ) {
+				for (
+					var v in [
+						"",
+						"lucee@5",
+						"adobe@2023",
+						"boxlang@",
+						"1.x",
+						"latest"
+					]
+				) {
 					expect( builder.isValidBoxLangVersion( v ) ).toBeFalse( v );
 				}
 			} );
@@ -36,12 +61,25 @@ component extends="testbox.system.BaseSpec" {
 				);
 				expect( builder.getBoxLangModules( "PostgreSQL" ).last() ).toBe( "bx-postgresql" );
 				expect( builder.getBoxLangModules( "MicrosoftSQL" ).last() ).toBe( "bx-mssql" );
+				expect( builder.getBoxLangModules( "Oracle" ).last() ).toBe( "bx-oracle" );
+				expect( builder.getBoxLangModules( "SQLite" ).last() ).toBe( "bx-sqlite" );
 			} );
 
 			it( "throws on an unsupported database", function(){
 				expect( function(){
-					builder.getProfile( "Oracle" );
+					builder.getProfile( "HyperSonicSQL" );
 				} ).toThrow( "InvalidDatabase" );
+			} );
+
+			it( "knows which databases are file based", function(){
+				expect( builder.isFileBased( "SQLite" ) ).toBeTrue();
+				expect( builder.isFileBased( "MySQL8" ) ).toBeFalse();
+				expect( builder.isFileBased( "Oracle" ) ).toBeFalse();
+			} );
+
+			it( "defaults the database name", function(){
+				expect( builder.getDefaultDatabaseName( "MySQL8", "/sites/a" ) ).toBe( "contentbox" );
+				expect( builder.getDefaultDatabaseName( "SQLite", "/sites/a/" ) ).toBe( "/sites/a/data/contentbox.sqlite" );
 			} );
 
 			describe( "build()", function(){
@@ -66,6 +104,31 @@ component extends="testbox.system.BaseSpec" {
 					expect( env ).toInclude( "DB_PORT=5432" );
 					expect( env ).toInclude( "DB_SCHEMA=public" );
 					expect( env ).toInclude( "DB_CONNECTIONSTRING=jdbc:postgresql://localhost:5432/contentbox" );
+				} );
+
+				it( "builds an Oracle environment", function(){
+					var env = build( "Oracle" );
+					expect( env ).toInclude( "ORM_DIALECT=org.hibernate.dialect.OracleDialect" );
+					expect( env ).toInclude( "DB_DRIVER=oracle" );
+					expect( env ).toInclude( "DB_CLASS=oracle.jdbc.OracleDriver" );
+					expect( env ).toInclude( "DB_PORT=1521" );
+					expect( env ).toInclude( "DB_CONNECTIONSTRING=jdbc:oracle:thin:@//localhost:1521/contentbox" );
+				} );
+
+				it( "builds a SQLite environment", function(){
+					var env = build(
+						"SQLite",
+						{
+							databaseName     : "/sites/a/data/contentbox.sqlite",
+							databaseUsername : "",
+							databasePassword : ""
+						}
+					);
+					expect( env ).toInclude( "ORM_DIALECT=org.hibernate.community.dialect.SQLiteDialect" );
+					expect( env ).toInclude( "DB_DRIVER=sqlite" );
+					expect( env ).toInclude( "DB_CLASS=org.sqlite.JDBC" );
+					expect( env ).toInclude( "DB_DATABASE=/sites/a/data/contentbox.sqlite" );
+					expect( env ).toInclude( "DB_CONNECTIONSTRING=jdbc:sqlite:/sites/a/data/contentbox.sqlite" );
 				} );
 
 				it( "builds a Microsoft SQL environment", function(){
@@ -96,7 +159,10 @@ component extends="testbox.system.BaseSpec" {
 				} );
 
 				it( "writes passwords with special characters literally", function(){
-					var env = build( "MySQL8", { databasePassword : "p$1\2&##x=y" } );
+					var env = build(
+						"MySQL8",
+						{ databasePassword : "p$1\2&##x=y" }
+					);
 					expect( env ).toInclude( "DB_PASSWORD=p$1\2&##x=y" );
 				} );
 

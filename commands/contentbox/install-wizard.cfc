@@ -4,7 +4,7 @@
  * This will ask you step by step all the necesssary information to install ContentBox.
  *
  * ContentBox runs on BoxLang only.
- * The supported Databases are: "MySQL8", "PostgreSQL", "MicrosoftSQL"
+ * The supported Databases are: "MySQL8", "PostgreSQL", "MicrosoftSQL", "Oracle", "SQLite"
  *
  * .
  * {code:bash}
@@ -57,38 +57,52 @@ component extends="install" {
 				{
 					display : "Microsoft SQL Server",
 					value   : "MicrosoftSQL"
-				}
+				},
+				{ display : "Oracle", value : "Oracle" },
+				{ display : "SQLite", value : "SQLite" }
 			] )
 			.ask();
 
-		args.databaseHost = ask( "Enter the database host (Leave empty to use 'localhost') ? " )
-		if ( !args.databaseHost.len() ) {
-			args.databaseHost = "localhost";
-		}
+		if ( envBuilder().isFileBased( args.databaseType ) ) {
+			// File based databases have no host, port or credentials
+			args.databaseName = ask(
+				"Enter the path of the database file (Leave empty to use 'data/contentbox.sqlite' in the install folder) ? "
+			)
+			if ( !args.databaseName.len() ) {
+				args.delete( "databaseName" );
+			}
+		} else {
+			args.databaseHost = ask( "Enter the database host (Leave empty to use 'localhost') ? " )
+			if ( !args.databaseHost.len() ) {
+				args.databaseHost = "localhost";
+			}
 
-		args.databasePort = ask( "Enter the database port (Leave empty to use the default for #args.databaseType#) ? " )
-		if ( !args.databasePort.len() ) {
-			args.databasePort = "";
-		}
+			args.databasePort = ask(
+				"Enter the database port (Leave empty to use the default for #args.databaseType#) ? "
+			)
+			if ( !args.databasePort.len() ) {
+				args.databasePort = "";
+			}
 
-		args.databaseUsername = ask( "Enter the database username to use for the connection? " )
-		if ( !args.databaseUsername.len() ) {
-			error( "You must enter a username to continue" );
-		}
+			args.databaseUsername = ask( "Enter the database username to use for the connection? " )
+			if ( !args.databaseUsername.len() ) {
+				error( "You must enter a username to continue" );
+			}
 
-		args.databasePassword = ask(
-			message = "Enter the database password to use for the connection? ",
-			mask    = "*"
-		)
-		if ( !args.databasePassword.len() ) {
-			error( "You must enter a password to continue" );
-		}
+			args.databasePassword = ask(
+				message = "Enter the database password to use for the connection? ",
+				mask    = "*"
+			)
+			if ( !args.databasePassword.len() ) {
+				error( "You must enter a password to continue" );
+			}
 
-		args.databaseName = ask(
-			"Enter the database name to use for the connection (Leave empty to use 'contentbox') ? "
-		)
-		if ( !args.databaseName.len() ) {
-			args.databaseName = "contentbox";
+			args.databaseName = ask(
+				"Enter the database name to use for the connection (Leave empty to use 'contentbox') ? "
+			)
+			if ( !args.databaseName.len() ) {
+				args.databaseName = "contentbox";
+			}
 		}
 
 		var serverEngine  = envBuilder().getEngineID( args.keyExists( "boxlangVersion" ) ? args.boxlangVersion : "1" );

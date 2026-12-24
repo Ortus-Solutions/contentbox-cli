@@ -25,7 +25,7 @@ Commands use CommandBox's `print`, `ask`, `confirm`, `multiSelect`, `command`, a
 
 Supported databases and their connection settings live in `models/EnvironmentBuilder.cfc` and must be treated as the source of truth:
 
-- Databases: `MySQL8`, `PostgreSQL`, `MicrosoftSQL`
+- Databases: `MySQL8`, `PostgreSQL`, `MicrosoftSQL`, `Oracle`, `SQLite`
 - Runtime: BoxLang only, with the `bx-orm` 2 module and the `bx-mysql`, `bx-postgresql` or `bx-mssql` JDBC module. Do not add Lucee or Adobe ColdFusion code paths.
 
 Required installation arguments are `name`, `databaseType`, `databaseUsername`, and `databasePassword`. Optional settings include `boxlangVersion`, `coldboxPassword`, database host/port/name, `production`, `deployServer`, `verbose`, and `contentboxVersion`.

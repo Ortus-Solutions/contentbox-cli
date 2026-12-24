@@ -24,10 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING** Lucee and Adobe ColdFusion support, including the Lucee extension and Adobe `cfpm` server setup and the Lucee 5 MySQL 8 workaround
 - **BREAKING** `cfmlPassword` argument and the `CFCONFIG_ADMINPASSWORD` env entry, BoxLang has no engine administrator
-- **BREAKING** HyperSonicSQL, MySQL 5 and Oracle databases
+- **BREAKING** HyperSonicSQL and MySQL 5 databases
+- The `-Dcom.sun.net.ssl.enableECC=false` JVM argument on the deployed server, it breaks TLS to SQL Server 2022
 
 ### Added
 
+- `SQLite` database (`bx-sqlite`, file based). `databaseUsername` and `databasePassword` are only required for server databases and `databaseName` defaults to `data/contentbox.sqlite`
+- `Oracle` profile for BoxLang (`bx-oracle`, Hibernate 7 `OracleDialect`), not tested
 - `models/EnvironmentBuilder` with unit tests for database profiles, `.env` generation and BoxLang module selection
 
 ## [1.10.0] - 2026-09-11

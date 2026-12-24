@@ -4,7 +4,7 @@
  * This command is meant to be ran and not expecting user feedback.
  * ContentBox runs on BoxLang only. The server it deploys is always BoxLang.
  *
- * The supported Databases are: "MySQL8", "PostgreSQL", "MicrosoftSQL"
+ * The supported Databases are: "MySQL8", "PostgreSQL", "MicrosoftSQL", "Oracle", "SQLite"
  *
  * .
  * {code:bash}
@@ -31,7 +31,7 @@ component {
 	 * @databasePort The database port to use, leave empty to default by database type
 	 * @databaseUsername The database username to use for the datasource
 	 * @databasePassword The database password to use for the datasource
-	 * @databaseName The database name to use for the datasource
+	 * @databaseName The database name to use for the datasource. For SQLite, the path of the database file. Defaults to contentbox or data/contentbox.sqlite
 	 * @production Are we installing for development or production, default is for development
 	 * @deployServer If true, we will deploy and start the BoxLang server via CommandBox
 	 * @verbose Output much more verbose information about the installation process
@@ -42,11 +42,11 @@ component {
 		boxlangVersion  = static.boxlangVersion,
 		coldboxPassword = "contentbox",
 		required databaseType,
-		databaseHost = "localhost",
-		databasePort = "",
-		required databaseUsername,
-		required databasePassword,
-		databaseName         = "contentbox",
+		databaseHost         = "localhost",
+		databasePort         = "",
+		databaseUsername     = "",
+		databasePassword     = "",
+		databaseName         = "",
 		boolean production   = false,
 		boolean deployServer = true,
 		boolean verbose      = false,
@@ -68,6 +68,18 @@ component {
 				"The database passed (#arguments.databaseType#) is not valid. Valid choices are #envBuilder().getDatabases().toList( ", " )#"
 			);
 			return;
+		}
+
+		// Server databases need credentials, file based ones (SQLite) don't
+		if ( !envBuilder().isFileBased( arguments.databaseType ) ) {
+			if ( !len( arguments.databaseUsername ) || !len( arguments.databasePassword ) ) {
+				error( "The databaseUsername and databasePassword are required for #arguments.databaseType#" );
+				return;
+			}
+		}
+		// Default database name
+		if ( !len( arguments.databaseName ) ) {
+			arguments.databaseName = envBuilder().getDefaultDatabaseName( arguments.databaseType, installDir );
 		}
 
 		// Install the ContentBox installer package according to version
@@ -179,7 +191,6 @@ component {
 		command( "server set app.cfengine=#engine#" ).run();
 		command( "server set web.rewrites.enable=true" ).run();
 		command( "server set jvm.heapsize=768" ).run();
-		command( "server set jvm.args='-Dcom.sun.net.ssl.enableECC=false'" ).run();
 
 		// BoxLang modules: ORM, CFML compat, mail, pdf, esapi and the JDBC driver of your database
 		command(
@@ -201,8 +212,8 @@ component {
 		required databaseType,
 		required databaseHost,
 		required databasePort,
-		required databaseUsername,
-		required databasePassword,
+		databaseUsername = "",
+		databasePassword = "",
 		required databaseName,
 		required installDir,
 		required production
@@ -211,6 +222,14 @@ component {
 			.blueLine( "Starting to seed the ContentBox runtime environment..." )
 			.line()
 			.toConsole();
+
+		// File based databases (SQLite) need the folder of the database file to exist
+		if ( envBuilder().isFileBased( arguments.databaseType ) ) {
+			var dbFolder = getDirectoryFromPath( arguments.databaseName );
+			if ( len( dbFolder ) && !directoryExists( dbFolder ) ) {
+				directoryCreate( dbFolder, true );
+			}
+		}
 
 		var env = envBuilder().build(
 			template         = fileRead( moduleSettings().templatesPath & "/.env.template" ),

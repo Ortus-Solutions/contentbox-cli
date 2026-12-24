@@ -25,6 +25,7 @@ component singleton {
 			bundleName    : "com.mysql.cj",
 			bundleVersion : "8.0.24",
 			schema        : "",
+			fileBased     : false,
 			connection    : "jdbc:mysql://{host}:{port}/{database}?allowPublicKeyRetrieval=true&useSSL=false&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC"
 		},
 		"PostgreSQL" : {
@@ -37,6 +38,7 @@ component singleton {
 			bundleName    : "org.postgresql.jdbc",
 			bundleVersion : "42.7.4",
 			schema        : "public",
+			fileBased     : false,
 			connection    : "jdbc:postgresql://{host}:{port}/{database}"
 		},
 		"MicrosoftSQL" : {
@@ -49,7 +51,34 @@ component singleton {
 			bundleName    : "mssqljdbc4",
 			bundleVersion : "12.4.2.jre11",
 			schema        : "",
+			fileBased     : false,
 			connection    : "jdbc:sqlserver://{host}:{port};DATABASENAME={database};sendStringParametersAsUnicode=true;SelectMethod=direct;encrypt=true;trustServerCertificate=true"
+		},
+		"Oracle" : {
+			display       : "Oracle",
+			driver        : "oracle",
+			class         : "oracle.jdbc.OracleDriver",
+			port          : 1521,
+			dialect       : "org.hibernate.dialect.OracleDialect",
+			module        : "bx-oracle",
+			bundleName    : "",
+			bundleVersion : "",
+			schema        : "",
+			fileBased     : false,
+			connection    : "jdbc:oracle:thin:@//{host}:{port}/{database}"
+		},
+		"SQLite" : {
+			display       : "SQLite",
+			driver        : "sqlite",
+			class         : "org.sqlite.JDBC",
+			port          : "",
+			dialect       : "org.hibernate.community.dialect.SQLiteDialect",
+			module        : "bx-sqlite",
+			bundleName    : "",
+			bundleVersion : "",
+			schema        : "",
+			fileBased     : true,
+			connection    : "jdbc:sqlite:{database}"
 		}
 	};
 
@@ -75,7 +104,10 @@ component singleton {
 	 * Is this a supported database type? Case insensitive.
 	 */
 	boolean function isValidDatabase( required databaseType ){
-		return arrayFindNoCase( getDatabases(), arguments.databaseType ) > 0;
+		return arrayFindNoCase(
+			getDatabases(),
+			arguments.databaseType
+		) > 0;
 	}
 
 	/**
@@ -121,6 +153,30 @@ component singleton {
 	}
 
 	/**
+	 * Is this a file based database like SQLite? Those have no host, port or credentials,
+	 * the database name is the path of the database file.
+	 */
+	boolean function isFileBased( required databaseType ){
+		return getProfile( arguments.databaseType ).fileBased;
+	}
+
+	/**
+	 * The default database name: `contentbox` for server databases, or the path of the
+	 * database file inside the installation for file based ones.
+	 *
+	 * @installDir The directory ContentBox is installed in
+	 */
+	string function getDefaultDatabaseName(
+		required databaseType,
+		required installDir
+	){
+		if ( !isFileBased( arguments.databaseType ) ) {
+			return "contentbox";
+		}
+		return reReplace( arguments.installDir, "[/\\]+$", "" ) & "/data/contentbox.sqlite";
+	}
+
+	/**
 	 * The BoxLang modules a server for this database needs, as an array
 	 */
 	array function getBoxLangModules( required databaseType ){
@@ -157,37 +213,45 @@ component singleton {
 		boolean production = false,
 		required coldboxPassword,
 		required databaseType,
-		databaseHost = "localhost",
-		databasePort = "",
-		databaseName = "contentbox",
-		required databaseUsername,
-		required databasePassword,
-		jwtSecret = ""
+		databaseHost     = "localhost",
+		databasePort     = "",
+		databaseName     = "contentbox",
+		databaseUsername = "",
+		databasePassword = "",
+		jwtSecret        = ""
 	){
 		var profile = getProfile( arguments.databaseType );
 		var port    = len( arguments.databasePort ) ? arguments.databasePort : profile.port;
 		var connect = profile.connection
-			.replace( "{host}", arguments.databaseHost, "all" )
+			.replace(
+				"{host}",
+				arguments.databaseHost,
+				"all"
+			)
 			.replace( "{port}", port, "all" )
-			.replace( "{database}", arguments.databaseName, "all" );
+			.replace(
+				"{database}",
+				arguments.databaseName,
+				"all"
+			);
 
 		var values = {
-			"APPNAME"              : arguments.name,
-			"ENVIRONMENT"          : arguments.production ? "production" : "development",
+			"APPNAME"                : arguments.name,
+			"ENVIRONMENT"            : arguments.production ? "production" : "development",
 			"COLDBOX_REINITPASSWORD" : arguments.coldboxPassword,
-			"ORM_DIALECT"          : profile.dialect,
-			"DB_DRIVER"            : profile.driver,
-			"DB_CLASS"             : profile.class,
-			"DB_BUNDLEVERSION"     : profile.bundleVersion,
-			"DB_BUNDLENAME"        : profile.bundleName,
-			"DB_HOST"              : arguments.databaseHost,
-			"DB_PORT"              : port,
-			"DB_CONNECTIONSTRING"  : connect,
-			"DB_SCHEMA"            : profile.schema,
-			"DB_DATABASE"          : arguments.databaseName,
-			"DB_USER"              : arguments.databaseUsername,
-			"DB_PASSWORD"          : arguments.databasePassword,
-			"JWT_SECRET"           : arguments.jwtSecret
+			"ORM_DIALECT"            : profile.dialect,
+			"DB_DRIVER"              : profile.driver,
+			"DB_CLASS"               : profile.class,
+			"DB_BUNDLEVERSION"       : profile.bundleVersion,
+			"DB_BUNDLENAME"          : profile.bundleName,
+			"DB_HOST"                : arguments.databaseHost,
+			"DB_PORT"                : port,
+			"DB_CONNECTIONSTRING"    : connect,
+			"DB_SCHEMA"              : profile.schema,
+			"DB_DATABASE"            : arguments.databaseName,
+			"DB_USER"                : arguments.databaseUsername,
+			"DB_PASSWORD"            : arguments.databasePassword,
+			"JWT_SECRET"             : arguments.jwtSecret
 		};
 
 		// Replace line by line so values are never interpreted as patterns
@@ -195,7 +259,7 @@ component singleton {
 		for ( var i = 1; i <= lines.len(); i++ ) {
 			var line = lines[ i ];
 			// Skip comments
-			if ( left( ltrim( line ), 1 ) == "##" ) {
+			if ( left( lTrim( line ), 1 ) == "##" ) {
 				continue;
 			}
 			var eqPos = find( "=", line );
