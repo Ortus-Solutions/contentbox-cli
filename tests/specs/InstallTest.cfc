@@ -140,6 +140,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					expect( env ).toInclude( "DB_USER=dbuser" );
 					expect( env ).toInclude( "DB_DATABASE=mysite" );
 					expect( env ).toInclude( "jdbc:postgresql://db.example.com:5432/mysite" );
+					expect( env ).toInclude( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli" );
 				} );
 
 				it( "moves ContentBox to modules when the installer put it in lib/modules", function(){

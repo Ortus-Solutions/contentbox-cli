@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A ContentBox ASCII banner with gradient themes on `contentbox help`, `contentbox install` and `contentbox install-wizard`
 - `Banner` model with unit specs (22 specs in total)
+- PostgreSQL: the CLI ships `PostgresLowercaseGrammar` (a qb grammar that lowercases every identifier) and `contentbox install` writes `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` into `.env`, so the ContentBox migrations create lowercase tables and columns that the ORM can find. Other databases keep the default grammar. 4 new specs
 - MockBox style specs for `contentbox install` and `contentbox install-wizard` (27 specs), run against a recording fake shell in `tests/resources`
 - `contentbox create theme` and `contentbox create widget` generate a theme and a widget in `modules_app/contentbox-custom/_themes` and `_widgets`
 - `Scaffolder` model that does the file generation for `create module|theme|widget`, with 17 unit specs

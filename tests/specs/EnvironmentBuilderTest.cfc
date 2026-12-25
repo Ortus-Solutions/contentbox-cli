@@ -106,6 +106,46 @@ component extends="testbox.system.BaseSpec" {
 					expect( env ).toInclude( "DB_CONNECTIONSTRING=jdbc:postgresql://localhost:5432/contentbox" );
 				} );
 
+				it( "selects the lowercase migrations grammar for PostgreSQL", function(){
+					var env = build( "PostgreSQL" );
+					expect( env ).toInclude( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli" );
+					// exactly one active DB_GRAMMAR line
+					var active = listToArray( env, chr( 10 ) ).filter( ( line ) => reFind( "^DB_GRAMMAR=", line ) );
+					expect( active ).toHaveLength( 1 );
+				} );
+
+				it( "replaces a DB_GRAMMAR line the template already has", function(){
+					var env = builder.build(
+						template        = "DB_DRIVER=x#chr( 10 )#DB_GRAMMAR=AutoDiscover@qb",
+						name            = "MySite",
+						coldboxPassword = "cbpass",
+						databaseType    = "PostgreSQL"
+					);
+					expect( env ).toInclude( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli" );
+					expect( env ).notToInclude( "AutoDiscover@qb" );
+				} );
+
+				it( "adds DB_GRAMMAR when the template only has it commented out", function(){
+					var env = builder.build(
+						template        = "DB_DRIVER=x#chr( 10 )###DB_GRAMMAR=",
+						name            = "MySite",
+						coldboxPassword = "cbpass",
+						databaseType    = "PostgreSQL"
+					);
+					var active = listToArray( env, chr( 10 ) ).filter( ( line ) => reFind( "^DB_GRAMMAR=", line ) );
+					expect( active ).toBe( [ "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli" ] );
+				} );
+
+				it( "keeps the default grammar for the other databases", function(){
+					for ( var db in [ "MySQL8", "MicrosoftSQL", "Oracle", "SQLite" ] ) {
+						var active = listToArray( build( db ), chr( 10 ) ).filter( ( line ) => reFind(
+							"^DB_GRAMMAR=.+",
+							line
+						) );
+						expect( active ).toBeEmpty( db );
+					}
+				} );
+
 				it( "builds an Oracle environment", function(){
 					var env = build( "Oracle" );
 					expect( env ).toInclude( "ORM_DIALECT=org.hibernate.dialect.OracleDialect" );
