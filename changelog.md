@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A ContentBox ASCII banner with gradient themes on `contentbox help`, `contentbox install` and `contentbox install-wizard`
 - `Banner` model with unit specs (22 specs in total)
+- MockBox style specs for `contentbox install` and `contentbox install-wizard` (27 specs), run against a recording fake shell in `tests/resources`
 - `contentbox create theme` and `contentbox create widget` generate a theme and a widget in `modules_app/contentbox-custom/_themes` and `_widgets`
 - `Scaffolder` model that does the file generation for `create module|theme|widget`, with 17 unit specs
 - `e2e.yml` workflow and `tests/e2e/e2e.sh`: a fresh install, migrations and boot on SQLite, MySQL 8, SQL Server and PostgreSQL (allowed to fail until CONTENTBOX-1570), on every push to `development`, daily and on demand

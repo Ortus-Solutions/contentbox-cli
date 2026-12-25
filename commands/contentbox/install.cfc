@@ -173,13 +173,20 @@ component {
 			.blueLine( "Please wait while we startup your CommandBox server..." )
 			.toConsole();
 		command( "server start" ).run();
-		sleep( 5000 );
+		waitForServer();
 
 		variables.print.greenLine( "√ ContentBox server started, check out the details below:" );
 		command( "server info" ).run();
 
 		variables.print.greenLine( "√ Opening a browser for you to continue with the web installer..." );
 		command( "server open" ).run();
+	}
+
+	/**
+	 * Give the server a moment to come up before asking it for its details
+	 */
+	private function waitForServer(){
+		sleep( 5000 );
 	}
 
 	/**
