@@ -21,7 +21,8 @@ component extends="testbox.system.BaseSpec" {
 		var recorder = arguments.recorder;
 		var models   = {
 			"Banner@contentbox-cli"             : new "contentbox-cli.models.Banner"(),
-			"EnvironmentBuilder@contentbox-cli" : new "contentbox-cli.models.EnvironmentBuilder"()
+			"EnvironmentBuilder@contentbox-cli" : new "contentbox-cli.models.EnvironmentBuilder"(),
+			"InstallLayout@contentbox-cli"      : new "contentbox-cli.models.InstallLayout"()
 		};
 		var settings = { templatesPath : expandPath( "/contentbox-cli/templates" ) };
 
