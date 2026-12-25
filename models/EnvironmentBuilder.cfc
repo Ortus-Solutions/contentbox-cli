@@ -197,6 +197,23 @@ component singleton {
 	}
 
 	/**
+	 * A short notice for databases that need a specific migrations grammar, empty for the others.
+	 *
+	 * @databaseType The database type
+	 * @written True once the .env is written ("is set"), false before it is ("will be set")
+	 */
+	string function getGrammarNotice(
+		required databaseType,
+		boolean written = true
+	){
+		var profile = getProfile( arguments.databaseType );
+		if ( !profile.keyExists( "grammar" ) || !len( profile.grammar ) ) {
+			return "";
+		}
+		return "#profile.display#: DB_GRAMMAR=#profile.grammar# #arguments.written ? "is" : "will be"# set in the .env so the migrations create lowercase table and column names. Keep it set for the life of the database.";
+	}
+
+	/**
 	 * Builds the `.env` contents out of the template.
 	 *
 	 * @template The contents of the .env template

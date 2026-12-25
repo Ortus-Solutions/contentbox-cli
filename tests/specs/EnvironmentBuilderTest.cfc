@@ -146,6 +146,16 @@ component extends="testbox.system.BaseSpec" {
 					}
 				} );
 
+				it( "tells PostgreSQL users about the grammar and nobody else", function(){
+					expect( builder.getGrammarNotice( "PostgreSQL" ) ).toInclude(
+						"DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli is set"
+					);
+					expect( builder.getGrammarNotice( "PostgreSQL", false ) ).toInclude( "will be set" );
+					for ( var db in [ "MySQL8", "MicrosoftSQL", "Oracle", "SQLite" ] ) {
+						expect( builder.getGrammarNotice( db ) ).toBe( "", db );
+					}
+				} );
+
 				it( "builds an Oracle environment", function(){
 					var env = build( "Oracle" );
 					expect( env ).toInclude( "ORM_DIALECT=org.hibernate.dialect.OracleDialect" );

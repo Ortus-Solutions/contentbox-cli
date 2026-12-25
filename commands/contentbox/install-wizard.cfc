@@ -153,6 +153,10 @@ component extends="install" {
 				return results;
 			}, [] )
 		);
+		var grammarNotice = envBuilder().getGrammarNotice( args.databaseType, false );
+		if ( len( grammarNotice ) ) {
+			print.yellowLine( grammarNotice );
+		}
 		if ( confirm( "Do you wish to continue? [y/n]" ) ) {
 			args.showBanner = false;
 			return super.run( argumentCollection = args );

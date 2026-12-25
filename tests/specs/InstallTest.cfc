@@ -143,6 +143,22 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					expect( env ).toInclude( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli" );
 				} );
 
+				it( "tells PostgreSQL users that DB_GRAMMAR was set, and nobody else", function(){
+					cmd.run(
+						name             = "MySite",
+						databaseType     = "PostgreSQL",
+						databaseUsername = "dbuser",
+						databasePassword = "dbpass",
+						deployServer     = false
+					);
+					expect( recorder.getPrint().printed( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli is set" ) ).toBeTrue();
+				} );
+
+				it( "does not mention a grammar for SQLite", function(){
+					cmd.run( name = "MySite", databaseType = "SQLite", deployServer = false );
+					expect( recorder.getPrint().printed( "DB_GRAMMAR" ) ).toBeFalse();
+				} );
+
 				it( "moves ContentBox to modules when the installer put it in lib/modules", function(){
 					// The installer is stubbed, so put its output where the 7.2.0-snapshot installers do
 					directoryCreate( site & "/lib/modules/contentbox", true );
