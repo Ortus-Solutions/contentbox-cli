@@ -8,8 +8,11 @@
  *
  * .
  * {code:bash}
- * contentbox install name=MySite databaseType=MySQL8 databaseUsername=root databasePassword=password
+ * contentbox install name=MySite databaseType=MySQL8 databaseUsername=root databasePassword=password adminEmail=me@example.com
  * {code}
+ *
+ * There is no web installer. Give adminEmail (and optionally adminUsername and adminPassword) to set ContentBox up
+ * right away, or run `contentbox setup` afterwards.
  *
  **/
 component {
@@ -35,7 +38,10 @@ component {
 	 * @production Are we installing for development or production, default is for development
 	 * @deployServer If true, we will deploy and start the BoxLang server via CommandBox
 	 * @verbose Output much more verbose information about the installation process
-	 * @contentboxVersion The ContentBox installer version to install: 7, 7.2.0 or a snapshot
+	 * @contentboxVersion The ContentBox version to install: 7, 7.0.0 or a snapshot
+	 * @adminEmail The email of the administrator. Set it to run `contentbox setup` as the last step
+	 * @adminUsername The username of the administrator
+	 * @adminPassword The password of the administrator, you are asked for it when adminEmail is set and this is left out
 	 * @showBanner Show the ContentBox banner, the wizard turns it off because it shows its own
 	 **/
 	function run(
@@ -52,6 +58,9 @@ component {
 		boolean deployServer = true,
 		boolean verbose      = false,
 		contentboxVersion    = static.contentboxVersion,
+		adminEmail           = "",
+		adminUsername        = "admin",
+		adminPassword        = "",
 		boolean showBanner   = true
 	){
 		if ( arguments.showBanner ) {
@@ -88,7 +97,7 @@ component {
 			arguments.databaseName = envBuilder().getDefaultDatabaseName( arguments.databaseType, installDir );
 		}
 
-		// Install the ContentBox installer package according to version
+		// Install the ContentBox site package according to version
 		variables.print
 			.blueLine( "Starting to install ContentBox..." )
 			.line()
@@ -96,7 +105,7 @@ component {
 
 		command( "install" )
 			.params(
-				id         = "contentbox-installer@#arguments.contentboxVersion#",
+				id         = "contentbox-site@#arguments.contentboxVersion#",
 				production = arguments.production,
 				verbose    = arguments.verbose
 			)
@@ -134,7 +143,7 @@ component {
 				"If this process fails, then your database credentials are not correct.  Verify them and make sure they match the ones in the (.env) file we created."
 			)
 			.redBoldLine(
-				"You don't have to run the installer again if it fails. You can run the following commands to finish your installation:"
+				"You don't have to run the install again if it fails. You can run the following commands to finish your installation:"
 			)
 			.redBoldLine( "- migrate install manager='contentbox'" )
 			.redBoldLine( "- migrate up manager='contentbox'" );
@@ -142,14 +151,25 @@ component {
 		// Run the migrations
 		runMigrations();
 
-		// Confirm starting up the server
-		if ( arguments.deployServer ) {
-			startupServer();
+		// Set ContentBox up now, or tell how
+		if ( len( arguments.adminEmail ) ) {
+			command( "contentbox setup" )
+				.params(
+					adminEmail    = arguments.adminEmail,
+					adminUsername = arguments.adminUsername,
+					adminPassword = arguments.adminPassword,
+					siteName      = arguments.name,
+					// install ran the migrations above
+					migrate       = false,
+					startServer   = arguments.deployServer,
+					showBanner    = false
+				)
+				.run();
 		} else {
 			variables.print
 				.line()
 				.boldRedLine(
-					"* You did not deploy a server, so you must manually start your BoxLang server and visit the site so you can continue the web installer portions."
+					"* ContentBox is not set up yet. There is no web installer: run 'box contentbox setup adminEmail=you@example.com' to create the administrator and the site."
 				)
 				.line();
 		}
@@ -165,28 +185,6 @@ component {
 			.toConsole();
 		command( "migrate install manager='contentbox'" ).run();
 		command( "migrate up manager='contentbox'" ).run();
-	}
-
-	private function startupServer(){
-		variables.print
-			.line()
-			.blueLine( "Please wait while we startup your CommandBox server..." )
-			.toConsole();
-		command( "server start" ).run();
-		waitForServer();
-
-		variables.print.greenLine( "√ ContentBox server started, check out the details below:" );
-		command( "server info" ).run();
-
-		variables.print.greenLine( "√ Opening a browser for you to continue with the web installer..." );
-		command( "server open" ).run();
-	}
-
-	/**
-	 * Give the server a moment to come up before asking it for its details
-	 */
-	private function waitForServer(){
-		sleep( 5000 );
 	}
 
 	/**

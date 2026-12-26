@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       contentboxVersion:
-        description: "ContentBox installer version to install"
+        description: "ContentBox version to install"
         required: false
-        default: "7.2.0-snapshot"
+        default: "7-snapshot"
 
 jobs:
   e2e:
@@ -90,11 +90,20 @@ jobs:
 
       - name: Install, migrate and boot
         env:
-          E2E_CONTENTBOX_VERSION: ${{ inputs.contentboxVersion || '7.2.0-snapshot' }}
+          E2E_OUT: ${{ runner.temp }}/e2e-output
+          E2E_CONTENTBOX_VERSION: ${{ inputs.contentboxVersion || '7-snapshot' }}
         run: |
           ARGS="${{ matrix.args }}"
           if [ "${{ matrix.database }}" != "SQLite" ]; then ARGS="$ARGS databasePassword=$DB_PASSWORD"; fi
           tests/e2e/e2e.sh ${{ matrix.database }} $ARGS
+
+      - name: Upload the video and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.database }}
+          path: ${{ runner.temp }}/e2e-output
+          if-no-files-found: warn
 
       - name: Logs
         if: failure()

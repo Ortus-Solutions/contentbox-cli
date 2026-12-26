@@ -60,11 +60,23 @@ The `install` command is meant to be used without user interactivity. It is grea
 
 ```bash
 # Automated install
-contentbox install name="MySite" databaseType="MySQL8" databaseUsername="root" databasePassword="mysql"
+contentbox install name="MySite" databaseType="MySQL8" databaseUsername="root" databasePassword="mysql" adminEmail="me@example.com"
 
 # Wizard install
 contentbox install-wizard
 ```
+
+#### Setting ContentBox up
+
+ContentBox 7 has no web installer. The site sets itself up the first time it starts, from the `CONTENTBOX_ADMIN_*` values in its environment. `contentbox setup` provides them:
+
+```bash
+contentbox setup adminUsername=admin adminEmail=me@example.com
+```
+
+It runs the database migrations, writes the setup options to the `.env`, restarts the server, waits until the site answers and then removes the admin password from the `.env`. Leave `adminPassword` out and you are asked for it, masked. Options: `adminUsername`, `adminEmail`, `adminPassword`, `adminFirstName`, `adminLastName`, `siteName`, `siteTagLine`, `siteDomain`, `siteEmail`, plus `migrate=false`, `startServer=false` and `timeout`.
+
+The same environment variables set up Docker, Express and WAR installs, see the ContentBox documentation.
 
 #### Installation Arguments
 
@@ -82,7 +94,10 @@ The `install` command has several arguments you can use in order to install Cont
 - `boolean production = false` - Is this a development site or a production site
 - `boolean deployServer = true` - If true, we will deploy a BoxLang server on CommandBox in the directory you chose for installation. Else, we just prepare everything for you to run the folder on your own BoxLang runtime.
 - `boolean verbose = false` - Verbose logging to the cli
-- `contentboxVersion = "7"` - The ContentBox installer version to install
+- `contentboxVersion = "7"` - The ContentBox version to install
+- `adminEmail = ""` - The email of the administrator. When set, `install` finishes by running `contentbox setup`
+- `adminUsername = "admin"` - The username of the administrator
+- `adminPassword = ""` - The password of the administrator, you are asked for it when `adminEmail` is set and this is empty
 
 The available RDBMS are:
 
@@ -94,14 +109,14 @@ The available RDBMS are:
 
 Once you run the command, this command will do the following procedures:
 
-- Install a `contentbox-site`
+- Install the `contentbox-site` package
 - Install `coldbox`
 - Install all ContentBox dependency modules
 - Create an `.env` in the root with the appropriate secrests and credentials to your database
 - Create a `box.json` in your root configured with all dependencies and migrations connection information to your database
 - Create a `server.json` in your root configured for BoxLang, with the `bx-orm`, mail, pdf and JDBC driver modules for your database.
 - Connect and verify to your database and install the database migrations table
-- If you chose to deploy the server, we will configure, deploy and startup a CommandBox server running BoxLang.
+- If you chose to deploy the server, we will configure a CommandBox server running BoxLang. It starts when `contentbox setup` runs, since a site that is not set up has nothing to show.
 
 That's it, enjoy ContentBox.
 

@@ -57,7 +57,7 @@ component extends="testbox.system.BaseSpec" {
 
 			it( "installs the right BoxLang modules per database", function(){
 				expect( builder.getModuleInstallScript( "MySQL8" ) ).toBe(
-					"install bx-orm@2,bx-compat-cfml,bx-mail,bx-pdf,bx-esapi,bx-mysql --noSave"
+					"install bx-orm@2,bx-compat-cfml,bx-mail,bx-pdf,bx-esapi,bx-password-encrypt@1.0.2,bx-mysql --noSave"
 				);
 				expect( builder.getBoxLangModules( "PostgreSQL" ).last() ).toBe( "bx-postgresql" );
 				expect( builder.getBoxLangModules( "MicrosoftSQL" ).last() ).toBe( "bx-mssql" );

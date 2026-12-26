@@ -137,6 +137,23 @@ component extends="install" {
 			] )
 			.ask();
 
+		args.adminEmail = ask( "Enter the email of the administrator to set ContentBox up now (Leave empty to run 'contentbox setup' later)? " );
+		if ( !args.adminEmail.len() ) {
+			args.delete( "adminEmail" );
+		} else {
+			args.adminUsername = ask( "Enter the username of the administrator (Leave empty to use 'admin')? " );
+			if ( !args.adminUsername.len() ) {
+				args.adminUsername = "admin";
+			}
+			args.adminPassword = ask(
+				message = "Enter the password of the administrator? ",
+				mask    = "*"
+			);
+			if ( !args.adminPassword.len() ) {
+				error( "You must enter a password to continue" );
+			}
+		}
+
 		args.contentboxVersion = ask( "Enter the ContentBox version to use or leave empty to use the default? " )
 		if ( !args.contentboxVersion.len() ) {
 			args.delete( "contentboxVersion" );
