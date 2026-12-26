@@ -160,9 +160,9 @@ component {
 					adminPassword = arguments.adminPassword,
 					siteName      = arguments.name,
 					// install ran the migrations above
-					migrate     = false,
-					startServer = arguments.deployServer,
-					showBanner  = false
+					migrate       = false,
+					startServer   = arguments.deployServer,
+					showBanner    = false
 				)
 				.run();
 		} else {

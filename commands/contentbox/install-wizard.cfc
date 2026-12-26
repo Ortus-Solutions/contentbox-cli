@@ -145,7 +145,10 @@ component extends="install" {
 			if ( !args.adminUsername.len() ) {
 				args.adminUsername = "admin";
 			}
-			args.adminPassword = ask( message = "Enter the password of the administrator? ", mask = "*" );
+			args.adminPassword = ask(
+				message = "Enter the password of the administrator? ",
+				mask    = "*"
+			);
 			if ( !args.adminPassword.len() ) {
 				error( "You must enter a password to continue" );
 			}

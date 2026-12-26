@@ -35,13 +35,13 @@ component {
 	function run(
 		adminUsername = "admin",
 		required adminEmail,
-		adminPassword = "",
-		adminFirstName = "",
-		adminLastName = "",
-		siteName = "",
-		siteTagLine = "",
-		siteDomain = "",
-		siteEmail = "",
+		adminPassword       = "",
+		adminFirstName      = "",
+		adminLastName       = "",
+		siteName            = "",
+		siteTagLine         = "",
+		siteDomain          = "",
+		siteEmail           = "",
 		boolean migrate     = true,
 		boolean startServer = true,
 		siteUrl             = "",
@@ -61,7 +61,10 @@ component {
 		}
 
 		if ( !len( arguments.adminPassword ) ) {
-			arguments.adminPassword = ask( message = "Enter the password of the administrator? ", mask = "*" );
+			arguments.adminPassword = ask(
+				message = "Enter the password of the administrator? ",
+				mask    = "*"
+			);
 		}
 
 		var values = "";
@@ -136,11 +139,17 @@ component {
 	 *
 	 * @return True once the site answered
 	 */
-	private boolean function waitForSite( required string url, required numeric timeout ){
+	private boolean function waitForSite(
+		required string url,
+		required numeric timeout
+	){
 		var deadline = getTickCount() + ( arguments.timeout * 1000 );
 		while ( getTickCount() < deadline ) {
 			try {
-				var connection = createObject( "java", "java.net.URI" ).create( arguments.url ).toURL().openConnection();
+				var connection = createObject( "java", "java.net.URI" )
+					.create( arguments.url )
+					.toURL()
+					.openConnection();
 				connection.setConnectTimeout( 10000 );
 				connection.setReadTimeout( 120000 );
 				if ( connection.getResponseCode() == 200 ) {
