@@ -13,6 +13,7 @@ component singleton {
 	 * - class: the JDBC driver class provided by the BoxLang module
 	 * - dialect: a Hibernate 7 dialect for bx-orm
 	 * - module: the BoxLang module that ships the JDBC driver
+	 * - grammar: the qb grammar ContentBox migrations must use, empty to keep the default (AutoDiscover@qb)
 	 */
 	variables.databases = {
 		"MySQL8" : {
@@ -38,6 +39,9 @@ component singleton {
 			bundleName    : "org.postgresql.jdbc",
 			bundleVersion : "42.7.4",
 			schema        : "public",
+			// qb quotes every identifier it creates, and PostgreSQL folds unquoted names to lowercase, which
+			// is how the ContentBox ORM and HQL reference them. This grammar creates everything lowercase.
+			grammar       : "PostgresLowercaseGrammar@contentbox-cli",
 			fileBased     : false,
 			connection    : "jdbc:postgresql://{host}:{port}/{database}"
 		},
@@ -193,6 +197,23 @@ component singleton {
 	}
 
 	/**
+	 * A short notice for databases that need a specific migrations grammar, empty for the others.
+	 *
+	 * @databaseType The database type
+	 * @written True once the .env is written ("is set"), false before it is ("will be set")
+	 */
+	string function getGrammarNotice(
+		required databaseType,
+		boolean written = true
+	){
+		var profile = getProfile( arguments.databaseType );
+		if ( !profile.keyExists( "grammar" ) || !len( profile.grammar ) ) {
+			return "";
+		}
+		return "#profile.display#: DB_GRAMMAR=#profile.grammar# #arguments.written ? "is" : "will be"# set in the .env so the migrations create lowercase table and column names. Keep it set for the life of the database.";
+	}
+
+	/**
 	 * Builds the `.env` contents out of the template.
 	 *
 	 * @template The contents of the .env template
@@ -254,6 +275,13 @@ component singleton {
 			"JWT_SECRET"             : arguments.jwtSecret
 		};
 
+		// Only databases that need a specific migrations grammar get one, the others keep the default
+		var grammar = profile.keyExists( "grammar" ) ? profile.grammar : "";
+		if ( len( grammar ) ) {
+			values[ "DB_GRAMMAR" ] = grammar;
+		}
+		var grammarWritten = false;
+
 		// Replace line by line so values are never interpreted as patterns
 		var lines = listToArray( arguments.template, chr( 10 ), true );
 		for ( var i = 1; i <= lines.len(); i++ ) {
@@ -269,7 +297,17 @@ component singleton {
 			var key = trim( left( line, eqPos - 1 ) );
 			if ( values.keyExists( key ) ) {
 				lines[ i ] = key & "=" & values[ key ];
+				if ( key == "DB_GRAMMAR" ) {
+					grammarWritten = true;
+				}
 			}
+		}
+
+		// The template may not know about DB_GRAMMAR (or only have it commented out), so add it
+		if ( len( grammar ) && !grammarWritten ) {
+			lines.append( "" );
+			lines.append( "## The qb grammar ContentBox migrations use. Keep it set for the life of the database" );
+			lines.append( "DB_GRAMMAR=" & grammar );
 		}
 
 		return lines.toList( chr( 10 ) );

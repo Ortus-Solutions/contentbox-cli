@@ -126,6 +126,8 @@ contentbox install name="MySite" databaseType="SQLite"
 contentbox install name="MySite" databaseType="PostgreSQL" databaseUsername="myRole" databasePassword="myPassword"
 ```
 
+> **PostgreSQL note:** qb quotes every identifier it creates, and PostgreSQL folds the unquoted names ContentBox uses to lowercase. For PostgreSQL the installer writes `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` into your `.env`, which makes the migrations create every table and column in lowercase. Keep that setting for the life of the database, otherwise later migrations create mixed case names again.
+
 ----
 
 

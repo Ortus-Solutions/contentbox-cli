@@ -274,10 +274,13 @@ component {
 			"utf-8"
 		);
 
-		variables.print
-			.greenLine( "√ ContentBox Environment Configured!" )
-			.line()
-			.toConsole();
+		variables.print.greenLine( "√ ContentBox Environment Configured!" );
+		// Databases that need a specific migrations grammar get told what was set and why
+		var grammarNotice = envBuilder().getGrammarNotice( arguments.databaseType );
+		if ( len( grammarNotice ) ) {
+			variables.print.yellowLine( grammarNotice );
+		}
+		variables.print.line().toConsole();
 	}
 
 	function completeDatabases(){

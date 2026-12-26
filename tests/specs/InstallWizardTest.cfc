@@ -95,6 +95,23 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 				expect( env ).toInclude( "jdbc:mysql://localhost:3306/contentbox" );
 			} );
 
+			it( "tells PostgreSQL users about the grammar before they confirm, and nobody else", function(){
+				var recorder = recorderFor(
+					asks    = [ "MySite", "", "", "", "", "root", "dbpass", "" ],
+					selects = [ "PostgreSQL", false, "false" ]
+				);
+				wizard( recorder ).run();
+				expect( recorder.getPrint().printed( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli will be set" ) ).toBeTrue();
+				expect( recorder.getPrint().printed( "DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli is set" ) ).toBeTrue();
+
+				var mysql = recorderFor(
+					asks    = [ "MySite", "", "", "", "", "root", "dbpass", "" ],
+					selects = [ "MySQL8", false, "false" ]
+				);
+				wizard( mysql ).run();
+				expect( mysql.getPrint().printed( "DB_GRAMMAR" ) ).toBeFalse();
+			} );
+
 			it( "deploys the server when asked to", function(){
 				var recorder = recorderFor(
 					asks    = [ "MySite", "", "", "", "" ],
