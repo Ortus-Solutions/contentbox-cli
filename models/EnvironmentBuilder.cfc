@@ -94,7 +94,8 @@ component singleton {
 		"bx-compat-cfml",
 		"bx-mail",
 		"bx-pdf",
-		"bx-esapi"
+		"bx-esapi",
+		"bx-password-encrypt@1.0.2"
 	];
 
 	/**

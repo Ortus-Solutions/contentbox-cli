@@ -22,13 +22,15 @@ component extends="testbox.system.BaseSpec" {
 		var models   = {
 			"Banner@contentbox-cli"             : new "contentbox-cli.models.Banner"(),
 			"EnvironmentBuilder@contentbox-cli" : new "contentbox-cli.models.EnvironmentBuilder"(),
-			"InstallLayout@contentbox-cli"      : new "contentbox-cli.models.InstallLayout"()
+			"InstallLayout@contentbox-cli"      : new "contentbox-cli.models.InstallLayout"(),
+			"SetupEnvironment@contentbox-cli"   : new "contentbox-cli.models.SetupEnvironment"()
 		};
 		var settings = { templatesPath : expandPath( "/contentbox-cli/templates" ) };
 
 		cmd.$( "getCWD", arguments.cwd );
-		// Do not wait for a server to start, only install has it and a stub is harmless elsewhere
-		cmd.$( "waitForServer" );
+		// Do not wait for a server to start: setup polls the site, a stub is harmless elsewhere
+		cmd.$( "waitForSite", true );
+		cmd.$( "resolveSiteUrl", "http://127.0.0.1:8080" );
 		cmd.$( "command" ).$callback( function( required name ){
 			return recorder.command( arguments.name );
 		} );

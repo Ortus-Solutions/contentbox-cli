@@ -64,7 +64,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 			} );
 
 			describe( "the install", function(){
-				it( "installs the installer, then runs the migrations, in that order", function(){
+				it( "installs the site package, then runs the migrations, in that order", function(){
 					cmd.run(
 						name         = "MySite",
 						databaseType = "SQLite",
@@ -78,6 +78,49 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					] );
 				} );
 
+				it( "does not start a server or set up ContentBox when no admin email is given, and says how", function(){
+					cmd.run( name = "MySite", databaseType = "SQLite", deployServer = false );
+					expect( recorder.getCommandNames() ).notToInclude( "contentbox setup" );
+					expect( recorder.getCommandNames() ).notToInclude( "server start" );
+					expect( recorder.getPrint().printed( "box contentbox setup" ) ).toBeTrue();
+				} );
+
+				it( "runs the setup last when an admin email is given, without migrating twice", function(){
+					cmd.run(
+						name          = "MySite",
+						databaseType  = "SQLite",
+						deployServer  = false,
+						adminEmail    = "me@example.com",
+						adminUsername = "boss",
+						adminPassword = "adminpass"
+					);
+					expect( recorder.getCommandNames().last() ).toBe( "contentbox setup" );
+					var params = recorder.getParams( "contentbox setup" );
+					expect( params.adminEmail ).toBe( "me@example.com" );
+					expect( params.adminUsername ).toBe( "boss" );
+					expect( params.adminPassword ).toBe( "adminpass" );
+					expect( params.siteName ).toBe( "MySite" );
+					expect( params.migrate ).toBeFalse();
+					expect( params.startServer ).toBeFalse();
+				} );
+
+				it( "lets the setup start the server when the server is deployed", function(){
+					cmd.run(
+						name         = "MySite",
+						databaseType = "SQLite",
+						deployServer = true,
+						adminEmail   = "me@example.com",
+						adminPassword = "adminpass"
+					);
+					expect( recorder.getParams( "contentbox setup" ).startServer ).toBeTrue();
+				} );
+
+				it( "installs the BoxLang password module the server needs", function(){
+					cmd.run( name = "MySite", databaseType = "SQLite", deployServer = true );
+					var script = recorder.getCommandNames().filter( ( name ) => name contains "onServerInitialInstall" ).first();
+					expect( script ).toInclude( "bx-password-encrypt@1.0.2" );
+				} );
+
 				it( "installs the default ContentBox version", function(){
 					cmd.run(
 						name         = "MySite",
@@ -86,7 +129,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					);
 
 					var params = recorder.getParams( "install" );
-					expect( params.id ).toBe( "contentbox-installer@7" );
+					expect( params.id ).toBe( "contentbox-site@7" );
 					expect( params.production ).toBeFalse();
 					expect( params.verbose ).toBeFalse();
 				} );
@@ -102,7 +145,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					);
 
 					var params = recorder.getParams( "install" );
-					expect( params.id ).toBe( "contentbox-installer@7.2.0-snapshot" );
+					expect( params.id ).toBe( "contentbox-site@7.2.0-snapshot" );
 					expect( params.production ).toBeTrue();
 					expect( params.verbose ).toBeTrue();
 				} );
@@ -182,10 +225,10 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					);
 
 					expect( recorder.getCommandNames().filter( ( name ) => name contains "server" ) ).toBeEmpty();
-					expect( recorder.getPrint().printed( "did not deploy a server" ) ).toBeTrue();
+					expect( recorder.getPrint().printed( "contentbox setup" ) ).toBeTrue();
 				} );
 
-				it( "configures the BoxLang server and starts it when deployServer is true", function(){
+				it( "configures the BoxLang server when deployServer is true, and leaves starting it to the setup", function(){
 					cmd.run(
 						name         = "MySite",
 						databaseType = "SQLite",
@@ -197,11 +240,11 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					expect( names ).toInclude( "server set app.cfengine=boxlang@1" );
 					expect( names ).toInclude( "server set web.rewrites.enable=true" );
 					expect( names.filter( ( name ) => name contains "onServerInitialInstall" ).first() ).toInclude( "bx-sqlite" );
-					expect( names ).toInclude( "server start" );
-					expect( names ).toInclude( "server open" );
+					// a site that is not set up answers with an error, so nothing starts it until contentbox setup runs
+					expect( names ).notToInclude( "server start" );
+					expect( names ).notToInclude( "server open" );
 					// The server is configured before the migrations, and started after them
 					expect( names.find( "server set name='MySite'" ) ).toBeLT( names.find( "migrate up manager='contentbox'" ) );
-					expect( names.find( "migrate up manager='contentbox'" ) ).toBeLT( names.find( "server start" ) );
 				} );
 			} );
 

@@ -37,7 +37,8 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 					expect( questions[ 5 ] ).toInclude( "path of the database file" );
 					expect( questions[ 6 ] ).toInclude( "deploy and start a BoxLang server" );
 					expect( questions[ 7 ] ).toInclude( "development or production" );
-					expect( questions[ 8 ] ).toInclude( "ContentBox version" );
+					expect( questions[ 8 ] ).toInclude( "email of the administrator" );
+					expect( questions[ 9 ] ).toInclude( "ContentBox version" );
 				} );
 
 				it( "installs the default ContentBox and runs the migrations", function(){
@@ -46,7 +47,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 						"migrate install manager='contentbox'",
 						"migrate up manager='contentbox'"
 					] );
-					expect( recorder.getParams( "install" ).id ).toBe( "contentbox-installer@7" );
+					expect( recorder.getParams( "install" ).id ).toBe( "contentbox-site@7" );
 				} );
 
 				it( "writes the .env with the site name and the default ColdBox password", function(){
@@ -65,14 +66,53 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 				} );
 			} );
 
+			describe( "setting ContentBox up", function(){
+				it( "leaves the setup for later when no admin email is given", function(){
+					var recorder = recorderFor( asks = [ "MySite" ], selects = [ "SQLite", false, "false" ] );
+					wizard( recorder ).run();
+					expect( recorder.getCommandNames() ).notToInclude( "contentbox setup" );
+					expect( recorder.getPrint().printed( "contentbox setup" ) ).toBeTrue();
+				} );
+
+				it( "asks for the administrator and runs the setup after the install", function(){
+					var recorder = recorderFor(
+						asks    = [ "MySite", "", "", "", "me@example.com", "root", "adminpass" ],
+						selects = [ "SQLite", true, "false" ]
+					);
+					wizard( recorder ).run();
+
+					expect( recorder.getCommandNames().last() ).toBe( "contentbox setup" );
+					var params = recorder.getParams( "contentbox setup" );
+					expect( params.adminEmail ).toBe( "me@example.com" );
+					expect( params.adminUsername ).toBe( "root" );
+					expect( params.adminPassword ).toBe( "adminpass" );
+					expect( params.siteName ).toBe( "MySite" );
+					expect( params.migrate ).toBeFalse();
+				} );
+
+				it( "hides the administrator password in the summary", function(){
+					var recorder = recorderFor(
+						asks    = [ "MySite", "", "", "", "me@example.com", "", "adminpass" ],
+						selects = [ "SQLite", false, "false" ]
+					);
+					wizard( recorder ).run();
+					var table = recorder.getPrint().getCalls().filter( ( call ) => call.method == "table" ).first();
+					var shown = table.arguments.data.reduce( ( map, row ) => {
+						map[ row.configuration ] = row.value;
+						return map;
+					}, {} );
+					expect( shown.adminPassword ).toBe( "***" );
+				} );
+			} );
+
 			it( "passes the BoxLang version, the password and the ContentBox version on", function(){
 				var recorder = recorderFor(
-					asks    = [ "MySite", "1.20.1", "secret", "", "7.2.0-snapshot" ],
+					asks    = [ "MySite", "1.20.1", "secret", "", "", "7.2.0-snapshot" ],
 					selects = [ "SQLite", false, "true" ]
 				);
 				wizard( recorder ).run();
 
-				expect( recorder.getParams( "install" ).id ).toBe( "contentbox-installer@7.2.0-snapshot" );
+				expect( recorder.getParams( "install" ).id ).toBe( "contentbox-site@7.2.0-snapshot" );
 				expect( recorder.getParams( "install" ).production ).toBeTrue();
 				expect( fileRead( site & "/.env" ) ).toInclude( "COLDBOX_REINITPASSWORD=secret" );
 			} );
@@ -120,7 +160,8 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 				wizard( recorder ).run();
 
 				expect( recorder.getCommandNames() ).toInclude( "server set app.cfengine=boxlang@1" );
-				expect( recorder.getCommandNames() ).toInclude( "server start" );
+				// the setup starts it, a site that is not set up has nothing to show
+				expect( recorder.getCommandNames() ).notToInclude( "server start" );
 			} );
 
 			it( "hides the passwords in the summary", function(){
