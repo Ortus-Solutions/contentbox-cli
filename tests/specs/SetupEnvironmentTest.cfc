@@ -11,13 +11,13 @@ component extends="testbox.system.BaseSpec" {
 					var vars = model.toVariables( {
 						adminUsername : "boss",
 						adminEmail    : "boss@example.com",
-						adminPassword : "pw1",
+						adminPassword : "Pw-1-secret",
 						siteName      : "My Site"
 					} );
 					expect( vars ).toBe( {
 						"CONTENTBOX_ADMIN_USERNAME" : "boss",
 						"CONTENTBOX_ADMIN_EMAIL"    : "boss@example.com",
-						"CONTENTBOX_ADMIN_PASSWORD" : "pw1",
+						"CONTENTBOX_ADMIN_PASSWORD" : "Pw-1-secret",
 						"CONTENTBOX_SITE_NAME"      : "My Site"
 					} );
 				} );
@@ -26,7 +26,7 @@ component extends="testbox.system.BaseSpec" {
 					var vars = model.toVariables( {
 						adminUsername : "boss",
 						adminEmail    : "boss@example.com",
-						adminPassword : "pw1",
+						adminPassword : "Pw-1-secret",
 						siteName      : "  ",
 						siteDomain    : ""
 					} );
@@ -42,8 +42,28 @@ component extends="testbox.system.BaseSpec" {
 
 				it( "rejects an email that is not valid", function(){
 					expect( function(){
-						model.toVariables( { adminUsername : "a", adminEmail : "nope", adminPassword : "pw1" } );
+						model.toVariables( { adminUsername : "a", adminEmail : "nope", adminPassword : "Pw-1-secret" } );
 					} ).toThrow( type = "SetupEnvironment.InvalidOptions", regex = "not a valid email" );
+				} );
+
+				it( "rejects a weak password and says what the rules are", function(){
+					[ "sh0rt!A", "alllowercase1!", "ALLUPPERCASE1!", "NoDigitsHere!", "NoSymbols123x" ].each( function( weak ){
+						expect( function(){
+							model.toVariables( { adminUsername : "a", adminEmail : "a@example.com", adminPassword : weak } );
+						} ).toThrow( type = "SetupEnvironment.InvalidOptions", regex = "adminPassword must be at least 8 characters" );
+					} );
+				} );
+
+				it( "keeps the password exactly as typed and trims the other options", function(){
+					var vars = model.toVariables( {
+						adminUsername : " boss ",
+						adminEmail    : "boss@example.com",
+						adminPassword : " Pw-1-secret ",
+						siteName      : "  My Site  "
+					} );
+					expect( vars.CONTENTBOX_ADMIN_PASSWORD ).toBe( " Pw-1-secret " );
+					expect( vars.CONTENTBOX_ADMIN_USERNAME ).toBe( "boss" );
+					expect( vars.CONTENTBOX_SITE_NAME ).toBe( "My Site" );
 				} );
 
 				it( "rejects a value with a line break, it would add lines to the .env", function(){
@@ -51,7 +71,7 @@ component extends="testbox.system.BaseSpec" {
 						model.toVariables( {
 							adminUsername : "a",
 							adminEmail    : "a@example.com",
-							adminPassword : "pw1",
+							adminPassword : "Pw-1-secret",
 							siteName      : "x#chr( 10 )#EVIL=1"
 						} );
 					} ).toThrow( type = "SetupEnvironment.InvalidOptions", regex = "line break" );
@@ -89,10 +109,10 @@ component extends="testbox.system.BaseSpec" {
 			describe( "removeSecrets", function(){
 				it( "blanks the admin password and nothing else", function(){
 					var env = model.removeSecrets(
-						"CONTENTBOX_ADMIN_USERNAME=boss#chr( 10 )#CONTENTBOX_ADMIN_PASSWORD=pw1#chr( 10 )#DB_PASSWORD=dbpw#chr( 10 )####chr( 10 )#"
+						"CONTENTBOX_ADMIN_USERNAME=boss#chr( 10 )#CONTENTBOX_ADMIN_PASSWORD=Pw-1-secret#chr( 10 )#DB_PASSWORD=dbpw#chr( 10 )####chr( 10 )#"
 					);
 					expect( env ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=#chr( 10 )#" );
-					expect( env ).notToInclude( "pw1" );
+					expect( env ).notToInclude( "Pw-1-secret" );
 					expect( env ).toInclude( "CONTENTBOX_ADMIN_USERNAME=boss" );
 					expect( env ).toInclude( "DB_PASSWORD=dbpw" );
 				} );
