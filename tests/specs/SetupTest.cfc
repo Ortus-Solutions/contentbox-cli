@@ -22,27 +22,35 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 			it( "needs a site with a .env", function(){
 				fileDelete( site & "/.env" );
 				expect( function(){
-					cmd.run( adminEmail = "me@example.com", adminPassword = "pw1" );
+					cmd.run( adminEmail = "me@example.com", adminPassword = "Pw-1-secret" );
 				} ).toThrow( type = "CommandError", regex = "no \.env" );
 			} );
 
 			it( "refuses an email that is not valid before it touches anything", function(){
 				expect( function(){
-					cmd.run( adminEmail = "nope", adminPassword = "pw1" );
+					cmd.run( adminEmail = "nope", adminPassword = "Pw-1-secret" );
 				} ).toThrow( type = "CommandError", regex = "not a valid email" );
 				expect( recorder.getCommands() ).toBeEmpty();
 				expect( fileRead( site & "/.env" ) ).notToInclude( "nope" );
 			} );
 
+			it( "refuses a weak password before it touches anything", function(){
+				expect( function(){
+					cmd.run( adminEmail = "me@example.com", adminPassword = "weak" );
+				} ).toThrow( type = "CommandError", regex = "adminPassword must be at least 8 characters" );
+				expect( recorder.getCommands() ).toBeEmpty();
+				expect( fileRead( site & "/.env" ) ).notToInclude( "weak" );
+			} );
+
 			it( "asks for the password, masked, when it is left out", function(){
-				var recorder = new "contentbox-cli.tests.resources.CommandRecorder"( asks = [ "typed-pw" ] );
+				var recorder = new "contentbox-cli.tests.resources.CommandRecorder"( asks = [ "Typed-Pw-1" ] );
 				var cmd      = buildCommand( "contentbox-cli.commands.contentbox.setup", site, recorder );
 				cmd.run( adminEmail = "me@example.com" );
 				expect( recorder.getQuestions()[ 1 ] ).toInclude( "password" );
 			} );
 
 			it( "migrates, writes the options, restarts the server and opens the admin, in that order", function(){
-				cmd.run( adminEmail = "me@example.com", adminUsername = "boss", adminPassword = "pw1", siteName = "My Site" );
+				cmd.run( adminEmail = "me@example.com", adminUsername = "boss", adminPassword = "Pw-1-secret", siteName = "My Site" );
 				expect( recorder.getCommandNames() ).toBe( [
 					"migrate install manager='contentbox'",
 					"migrate up manager='contentbox'",
@@ -53,13 +61,13 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 			} );
 
 			it( "writes the options to the .env, then removes the password once the site is up", function(){
-				cmd.run( adminEmail = "me@example.com", adminUsername = "boss", adminPassword = "pw1", siteName = "My Site" );
+				cmd.run( adminEmail = "me@example.com", adminUsername = "boss", adminPassword = "Pw-1-secret", siteName = "My Site" );
 				var env = fileRead( site & "/.env" );
 				expect( env ).toInclude( "CONTENTBOX_ADMIN_USERNAME=boss" );
 				expect( env ).toInclude( "CONTENTBOX_ADMIN_EMAIL=me@example.com" );
 				expect( env ).toInclude( "CONTENTBOX_SITE_NAME=My Site" );
 				expect( env ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=#chr( 10 )#" );
-				expect( env ).notToInclude( "pw1" );
+				expect( env ).notToInclude( "Pw-1-secret" );
 				// the rest of the .env is untouched
 				expect( env ).toInclude( "APPNAME=MySite" );
 				expect( env ).toInclude( "DB_PASSWORD=dbpw" );
@@ -68,20 +76,20 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 			it( "keeps the password in the .env when the site never answers, and says so", function(){
 				cmd.$( "waitForSite", false );
 				expect( function(){
-					cmd.run( adminEmail = "me@example.com", adminPassword = "pw1", timeout = 1 );
+					cmd.run( adminEmail = "me@example.com", adminPassword = "Pw-1-secret", timeout = 1 );
 				} ).toThrow( type = "CommandError", regex = "did not answer.*remove CONTENTBOX_ADMIN_PASSWORD" );
-				expect( fileRead( site & "/.env" ) ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=pw1" );
+				expect( fileRead( site & "/.env" ) ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=Pw-1-secret" );
 			} );
 
 			it( "skips the migrations when asked to", function(){
-				cmd.run( adminEmail = "me@example.com", adminPassword = "pw1", migrate = false );
+				cmd.run( adminEmail = "me@example.com", adminPassword = "Pw-1-secret", migrate = false );
 				expect( recorder.getCommandNames() ).notToInclude( "migrate up manager='contentbox'" );
 			} );
 
 			it( "only writes the .env when the server is not started", function(){
-				cmd.run( adminEmail = "me@example.com", adminPassword = "pw1", startServer = false );
+				cmd.run( adminEmail = "me@example.com", adminPassword = "Pw-1-secret", startServer = false );
 				expect( recorder.getCommandNames() ).notToInclude( "server restart" );
-				expect( fileRead( site & "/.env" ) ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=pw1" );
+				expect( fileRead( site & "/.env" ) ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=Pw-1-secret" );
 				expect( recorder.getPrint().printed( "remove the admin password" ) ).toBeTrue();
 			} );
 		} );

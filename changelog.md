@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING** `contentbox install` installs the `contentbox-site` package and no longer starts or opens the server: ContentBox 7 has no web installer, a site that is not set up answers with an error. Give `adminEmail` or run `contentbox setup` to start it
 - The BoxLang server installs `bx-password-encrypt`, which replaces the BCrypt module of ContentBox 6
 
+### Fixed
+
+- `contentbox setup` checks the administrator password against the ContentBox rules (8 or more characters with a digit, an uppercase letter, a lowercase letter and a symbol) before it touches anything, so a weak password no longer waits for a first start that fails. The password is kept exactly as typed, spaces included
+
 ### Added
 
 - `contentbox setup`: runs the migrations, creates the administrator and the default site through the first-start setup of ContentBox 7 (the `CONTENTBOX_ADMIN_*` variables), waits for the site and removes the admin password from the `.env`. New `SetupEnvironment` model. `install` and `install-wizard` can run it as their last step (`adminEmail`, `adminUsername`, `adminPassword`)

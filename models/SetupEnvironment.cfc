@@ -22,6 +22,19 @@ component singleton {
 		{ name : "siteEmail", env : "CONTENTBOX_SITE_EMAIL" }
 	];
 
+	variables.minPasswordLength = 8;
+
+	/**
+	 * Does a password meet the password rules of ContentBox?
+	 */
+	boolean function isStrongPassword( required string password ){
+		return len( arguments.password ) >= variables.minPasswordLength
+		&& reFind( "[0-9]", arguments.password )
+		&& reFind( "[A-Z]", arguments.password )
+		&& reFind( "[a-z]", arguments.password )
+		&& reFind( "[^0-9A-Za-z]", arguments.password );
+	}
+
 	/**
 	 * The environment variables that hold a secret. They are removed from the .env once setup is done.
 	 */
@@ -42,7 +55,11 @@ component singleton {
 		var results = {};
 
 		variables.options.each( ( o ) => {
-			var value = options.keyExists( o.name ) ? trim( options[ o.name ] ) : "";
+			var value = options.keyExists( o.name ) ? options[ o.name ] : "";
+			// A password is kept exactly as typed, a space at either end is part of it
+			if ( !o.keyExists( "secret" ) ) {
+				value = trim( value );
+			}
 			if ( len( value ) ) {
 				results[ o.env ] = value;
 			} else if ( o.keyExists( "required" ) ) {
@@ -52,6 +69,12 @@ component singleton {
 
 		if ( results.keyExists( "CONTENTBOX_ADMIN_EMAIL" ) && !isValid( "email", results.CONTENTBOX_ADMIN_EMAIL ) ) {
 			errors.append( "adminEmail is not a valid email address" );
+		}
+		// The same rules as ContentBox itself, so a weak password fails here and not after the server waited for the first start
+		if ( results.keyExists( "CONTENTBOX_ADMIN_PASSWORD" ) && !isStrongPassword( results.CONTENTBOX_ADMIN_PASSWORD ) ) {
+			errors.append(
+				"adminPassword must be at least #variables.minPasswordLength# characters with a digit, an uppercase letter, a lowercase letter and a special character"
+			);
 		}
 		// A value with a line break would write extra lines into the .env
 		results.each( ( k, v ) => {
