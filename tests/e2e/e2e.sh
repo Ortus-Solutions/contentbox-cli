@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # End to end check: a fresh `contentbox install` on a real database, `contentbox setup`, boot the site,
-# then a browser run (Playwright) that logs in to the admin. It records a video and takes screenshots.
+# then a browser run (BX Playwright) that logs in to the admin. It records a video and takes screenshots.
 #
 # Usage:  tests/e2e/e2e.sh <databaseType> [extra `contentbox install` args...]
 #   e.g.  tests/e2e/e2e.sh SQLite
 #         tests/e2e/e2e.sh MySQL8 databaseUsername=root databasePassword=secret
 #
-# Needs `box` (bx-cli) on the PATH. Environment overrides:
+# Needs `box` (bx-cli) on the PATH. The browser run also needs `install-bx-module bx-playwright` and
+# `boxlang module:bxplaywright install chromium`. Environment overrides:
 #   E2E_CONTENTBOX_VERSION  ContentBox version, default 7-snapshot
 #   E2E_ADMIN_PASSWORD      Password of the administrator the setup creates, default a random one
 #   E2E_OUT                 Where the video, the screenshots and the logs go, default $E2E_SITE_DIR/e2e-output
@@ -23,6 +24,7 @@ PORT="${E2E_PORT:-8585}"
 SITE="${E2E_SITE_DIR:-$(mktemp -d)}"
 MODULES="${COMMANDBOX_HOME:-$HOME/.CommandBox}/cfml/modules"
 ADMIN_USER="admin"
+ADMIN_EMAIL="e2e@example.com"
 ADMIN_PASS="${E2E_ADMIN_PASSWORD:-Cb-$(date +%s)-$RANDOM}"
 OUT="${E2E_OUT:-$SITE/e2e-output}"
 
@@ -48,7 +50,7 @@ fi
 step "contentbox install + setup ($DB, ContentBox $VERSION)"
 mkdir -p "$SITE" "$OUT"
 cd "$SITE" || fail "cannot enter $SITE"
-box contentbox install name=e2e databaseType="$DB" contentboxVersion="$VERSION" adminEmail=e2e@example.com adminUsername="$ADMIN_USER" adminPassword="$ADMIN_PASS" "$@" >install.log 2>&1 &
+box contentbox install name=e2e databaseType="$DB" contentboxVersion="$VERSION" adminEmail="$ADMIN_EMAIL" adminUsername="$ADMIN_USER" adminPassword="$ADMIN_PASS" "$@" >install.log 2>&1 &
 PID=$!
 # The CLI JVM can linger after it printed the last line, so wait for the marker and stop only that process
 for _ in $(seq 1 360); do
@@ -88,11 +90,8 @@ done
 
 if [ "${E2E_BROWSER:-1}" != "0" ]; then
 	step "Browser run: log in to the admin (video and screenshots in $OUT)"
-	SMOKE_DIR="$(mktemp -d)"
-	( cd "$SMOKE_DIR" && npm init -y >/dev/null 2>&1 && npm install --silent playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 ) \
-		|| fail "cannot install Playwright"
-	cp "$ROOT/tests/e2e/smoke.js" "$SMOKE_DIR/smoke.js"
-	( cd "$SMOKE_DIR" && BASE="http://127.0.0.1:$PORT" OUT="$OUT" CB_USER="$ADMIN_USER" CB_PASS="$ADMIN_PASS" node smoke.js ) \
+	BASE="http://127.0.0.1:$PORT" CB_USER="$ADMIN_USER" CB_EMAIL="$ADMIN_EMAIL" CB_PASS="$ADMIN_PASS" E2E_HOME="$(mktemp -d)" \
+		bash "$ROOT/tests/e2e/smoke.sh" "$OUT" \
 		|| { box server stop >/dev/null 2>&1 || true; fail "the browser run failed"; }
 fi
 

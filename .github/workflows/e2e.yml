@@ -78,6 +78,10 @@ jobs:
         with:
           with-commandbox: true
           version: latest
+          modules: bx-playwright
+
+      - name: Install Chromium
+        run: boxlang module:bxplaywright install chromium --with-deps
 
       - name: Create the SQL Server database
         if: matrix.database == 'MicrosoftSQL'

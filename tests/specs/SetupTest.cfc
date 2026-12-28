@@ -49,12 +49,13 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 				expect( recorder.getQuestions()[ 1 ] ).toInclude( "password" );
 			} );
 
-			it( "migrates, writes the options, restarts the server and opens the admin, in that order", function(){
+			it( "migrates, writes the options, starts the server and opens the admin, in that order", function(){
 				cmd.run( adminEmail = "me@example.com", adminUsername = "boss", adminPassword = "Pw-1-secret", siteName = "My Site" );
 				expect( recorder.getCommandNames() ).toBe( [
 					"migrate install manager='contentbox'",
 					"migrate up manager='contentbox'",
-					"server restart",
+					"server stop",
+					"server start",
 					"server open"
 				] );
 				expect( recorder.getParams( "server open" ).URI ).toBe( "/cbadmin" );
@@ -88,7 +89,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 
 			it( "only writes the .env when the server is not started", function(){
 				cmd.run( adminEmail = "me@example.com", adminPassword = "Pw-1-secret", startServer = false );
-				expect( recorder.getCommandNames() ).notToInclude( "server restart" );
+				expect( recorder.getCommandNames() ).notToInclude( "server start" );
 				expect( fileRead( site & "/.env" ) ).toInclude( "CONTENTBOX_ADMIN_PASSWORD=Pw-1-secret" );
 				expect( recorder.getPrint().printed( "remove the admin password" ) ).toBeTrue();
 			} );
