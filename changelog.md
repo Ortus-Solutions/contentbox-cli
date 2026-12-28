@@ -16,12 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `contentbox setup` failed with "The server you requested was not found" on a new site, because it restarted a server that did not exist yet
 - `contentbox setup` checks the administrator password against the ContentBox rules (8 or more characters with a digit, an uppercase letter, a lowercase letter and a symbol) before it touches anything, so a weak password no longer waits for a first start that fails. The password is kept exactly as typed, spaces included
 
 ### Added
 
 - `contentbox setup`: runs the migrations, creates the administrator and the default site through the first-start setup of ContentBox 7 (the `CONTENTBOX_ADMIN_*` variables), waits for the site and removes the admin password from the `.env`. New `SetupEnvironment` model. `install` and `install-wizard` can run it as their last step (`adminEmail`, `adminUsername`, `adminPassword`)
-- The end to end run does the setup, logs in to the admin with Playwright and uploads the video and screenshots as workflow artifacts for every database
+- The end to end run does the setup, logs in to the admin with BX Playwright and uploads the video and screenshots as workflow artifacts for every database
 - A ContentBox ASCII banner with gradient themes on `contentbox help`, `contentbox install` and `contentbox install-wizard`
 - `Banner` model with unit specs (22 specs in total)
 - PostgreSQL: the CLI ships `PostgresLowercaseGrammar` (a qb grammar that lowercases every identifier) and `contentbox install` writes `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` into `.env`, so the ContentBox migrations create lowercase tables and columns that the ORM can find. The installer and the wizard tell PostgreSQL users what was set and why. Other databases keep the default grammar. 8 new specs

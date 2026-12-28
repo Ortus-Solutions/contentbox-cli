@@ -101,7 +101,7 @@ component {
 		}
 
 		print.blueLine( "Please wait while we start your server, the first start takes a minute..." ).toConsole();
-		command( "server restart" ).run();
+		bootServer();
 
 		// ContentBox sets itself up while it starts, so wait until the site answers
 		var url = len( arguments.siteUrl ) ? arguments.siteUrl : resolveSiteUrl();
@@ -122,6 +122,19 @@ component {
 
 		print.greenLine( "√ ContentBox is set up. Log in to the administrator as '#arguments.adminUsername#'." );
 		command( "server open" ).params( URI = "/cbadmin" ).run();
+	}
+
+	/**
+	 * Start the server of this folder, stopping it first when it is running. `server restart` cannot be used,
+	 * it fails when the folder never had a server.
+	 */
+	private void function bootServer(){
+		try {
+			command( "server stop" ).run();
+		} catch ( any e ) {
+			// there is no server to stop yet
+		}
+		command( "server start" ).run();
 	}
 
 	/**
