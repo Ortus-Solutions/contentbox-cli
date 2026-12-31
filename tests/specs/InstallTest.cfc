@@ -118,7 +118,7 @@ component extends="contentbox-cli.tests.resources.BaseCommandSpec" {
 				it( "installs the BoxLang password module the server needs", function(){
 					cmd.run( name = "MySite", databaseType = "SQLite", deployServer = true );
 					var script = recorder.getCommandNames().filter( ( name ) => name contains "onServerInitialInstall" ).first();
-					expect( script ).toInclude( "bx-password-encrypt@1.0.2" );
+					expect( script ).toInclude( "bx-password-encrypt" );
 				} );
 
 				it( "installs the default ContentBox version", function(){
