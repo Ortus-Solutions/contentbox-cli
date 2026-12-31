@@ -95,7 +95,8 @@ component singleton {
 		"bx-mail",
 		"bx-pdf",
 		"bx-esapi",
-		"bx-password-encrypt@1.0.2"
+		"bx-password-encrypt@1.0.2",
+		"bx-image"
 	];
 
 	/**
