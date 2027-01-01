@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING** `contentbox install` installs the `contentbox-site` package and no longer starts or opens the server: ContentBox 7 has no web installer, a site that is not set up answers with an error. Give `adminEmail` or run `contentbox setup` to start it
 - The BoxLang server installs `bx-password-encrypt`, which replaces the BCrypt module of ContentBox 6
+- The BoxLang server installs `bx-image`, which the media manager image editor needs
 
 ### Fixed
 
